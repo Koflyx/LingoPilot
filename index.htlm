@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LingoPilot — Apprends l'anglais</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+/* ========================================================
+   1. VARIABLES & RESET
+   ======================================================== */
+:root{
+  --primary:#6C63FF;
+  --secondary:#FF6584;
+  --accent:#43D9AD;
+  --bg:#F8F9FF;
+  --surface:#FFFFFF;
+  --text:#2D2D44;
+  --muted:#7B7B96;
+  --grad1: linear-gradient(135deg,#6C63FF,#43D9AD);
+  --grad2: linear-gradient(135deg,#FF6584,#FFB347);
+  --radius:16px;
+  --shadow:0 4px 24px rgba(108,99,255,0.12);
+  --orange:#FFB347;
+}
+[data-theme="dark"]{
+  --bg:#16162A;
+  --surface:#21213A;
+  --text:#EDEDF7;
+  --muted:#9C9CC0;
+  --shadow:0 4px 24px rgba(0,0,0,0.4);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  transition:background .25s ease-out,color .25s ease-out;
+  min-height:100vh;
+}
+h1,h2,h3,h4{font-family:'Poppins',sans-serif;font-weight:600;}
+.mono{font-family:'JetBrains Mono',monospace;}
+button{font-family:'Inter',sans-serif;cursor:pointer;border:none;outline:none;background:none;color:inherit;}
+input,select{font-family:'Inter',sans-serif;}
+::selection{background:var(--primary);color:#fff;}
+
+/* ========================================================
+   2. LAYOUT GENERAL
+   ======================================================== */
+#app{display:none;}
+#app.active{display:flex;min-height:100vh;}
+
+.sidebar{
+  width:230px;flex-shrink:0;background:var(--surface);
+  box-shadow:var(--shadow);padding:24px 16px;
+  display:flex;flex-direction:column;gap:8px;
+  position:sticky;top:0;height:100vh;
+}
+.sidebar.collapsed{width:76px;}
+.sidebar.collapsed .nav-label, .sidebar.collapsed .brand-text{display:none;}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:24px;padding:0 8px;}
+.brand-emoji{font-size:28px;}
+.brand-text{font-size:20px;font-weight:700;background:var(--grad1);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.collapse-btn{margin-left:auto;color:var(--muted);}
+
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
+  color:var(--muted);font-weight:500;transition:all .2s ease-out;
+}
+.nav-item:hover{background:rgba(108,99,255,0.08);color:var(--primary);}
+.nav-item.active{background:var(--grad1);color:#fff;box-shadow:0 4px 14px rgba(108,99,255,.35);}
+.nav-item i{width:20px;height:20px;flex-shrink:0;}
+
+.main{flex:1;padding:28px 32px 100px;max-width:1100px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.user-chip{display:flex;align-items:center;gap:10px;background:var(--surface);padding:8px 14px;border-radius:30px;box-shadow:var(--shadow);}
+.streak-chip{display:flex;align-items:center;gap:6px;background:var(--surface);padding:8px 14px;border-radius:30px;box-shadow:var(--shadow);font-weight:600;}
+.theme-toggle{background:var(--surface);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);}
+
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;}
+.grid{display:grid;gap:18px;}
+.grid-2{grid-template-columns:1fr 1fr;}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+.grid-4{grid-template-columns:repeat(4,1fr);}
+@media(max-width:900px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+.btn{
+  padding:11px 22px;border-radius:12px;font-weight:600;font-size:14px;
+  transition:transform .2s ease-out, box-shadow .2s ease-out;display:inline-flex;align-items:center;gap:8px;
+}
+.btn:hover{transform:translateY(-2px);}
+.btn-primary{background:var(--grad1);color:#fff;box-shadow:0 4px 14px rgba(108,99,255,.35);}
+.btn-secondary{background:var(--grad2);color:#fff;box-shadow:0 4px 14px rgba(255,101,132,.35);}
+.btn-outline{background:transparent;border:2px solid var(--primary);color:var(--primary);}
+.btn-ghost{background:rgba(108,99,255,.08);color:var(--primary);}
+.btn-danger{background:#FF4F64;color:#fff;}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+.progress-bar{height:10px;background:rgba(108,99,255,.12);border-radius:10px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--grad1);border-radius:10px;transition:width .4s ease-out;}
+
+.badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;color:#fff;}
+.badge-A1,.badge-A2{background:var(--secondary);}
+.badge-B1,.badge-B1P{background:var(--orange);}
+.badge-B2,.badge-B2P{background:var(--primary);}
+.badge-C1{background:var(--accent);}
+
+/* bottom nav mobile */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);box-shadow:0 -4px 20px rgba(0,0,0,.08);justify-content:space-around;padding:8px 4px;z-index:50;}
+.bottom-nav .nav-item{flex-direction:column;font-size:10px;gap:4px;padding:6px 4px;flex:1;text-align:center;}
+.bottom-nav .nav-item.active{background:none;color:var(--primary);}
+@media(max-width:800px){
+  .sidebar{display:none;}
+  .bottom-nav{display:flex;}
+  .main{padding:18px 16px 90px;}
+}
+
+/* Welcome screen */
+#welcome-screen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:var(--grad1);padding:20px;
+}
+.welcome-card{background:var(--surface);border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:40px;max-width:480px;width:100%;}
+.welcome-logo{text-align:center;margin-bottom:20px;}
+.welcome-logo .em{font-size:48px;}
+.welcome-logo h1{font-size:28px;background:var(--grad1);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.profile-list{display:flex;flex-direction:column;gap:10px;margin:16px 0;max-height:260px;overflow-y:auto;}
+.profile-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--bg);transition:.2s;}
+.profile-row:hover{background:rgba(108,99,255,.08);}
+.profile-row .pname{flex:1;font-weight:600;}
+.avatar-pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0;}
+.avatar-opt{font-size:26px;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg);border:2px solid transparent;}
+.avatar-opt.selected{border-color:var(--primary);background:rgba(108,99,255,.15);}
+.input-field{width:100%;padding:12px 14px;border-radius:12px;border:2px solid rgba(108,99,255,.15);background:var(--bg);color:var(--text);font-size:15px;margin-bottom:10px;}
+.input-field:focus{border-color:var(--primary);outline:none;}
+
+/* exercise styling */
+.option-btn{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:12px;background:var(--bg);margin-bottom:10px;border:2px solid transparent;font-weight:500;transition:.2s ease-out;}
+.option-btn:hover{border-color:rgba(108,99,255,.3);}
+.option-btn.correct{background:rgba(67,217,173,.15);border-color:var(--accent);}
+.option-btn.wrong{background:rgba(255,79,100,.15);border-color:#FF4F64;animation:shake .3s;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+@keyframes flash-green{0%{background:rgba(67,217,173,.4);}100%{background:transparent;}}
+.flash-correct{animation:flash-green .6s ease-out;}
+
+.inline-blank{display:inline-flex;gap:6px;margin:0 4px;flex-wrap:wrap;}
+.word-chip{padding:6px 12px;border-radius:8px;background:rgba(108,99,255,.1);color:var(--primary);font-weight:600;border:2px solid transparent;}
+.word-chip.selected{background:var(--primary);color:#fff;}
+.word-chip.drag{cursor:grab;}
+
+.explain-box{margin-top:14px;padding:14px;border-radius:12px;background:rgba(255,179,71,.12);border-left:4px solid var(--orange);font-size:14px;}
+
+/* flashcard */
+.fc-wrap{perspective:1200px;max-width:420px;margin:0 auto;}
+.fc-card{position:relative;width:100%;height:260px;transform-style:preserve-3d;transition:transform .5s ease-out;}
+.fc-card.flipped{transform:rotateY(180deg);}
+.fc-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;box-shadow:var(--shadow);}
+.fc-front{background:var(--grad1);color:#fff;}
+.fc-back{background:var(--surface);transform:rotateY(180deg);border:2px solid var(--primary);}
+
+/* radar / progress chart container */
+.chart-box{display:flex;justify-content:center;}
+
+/* confetti */
+.confetti-piece{position:fixed;width:8px;height:14px;top:-20px;z-index:999;border-radius:2px;animation:fall linear forwards;}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2;}}
+
+.unit-card{display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;background:var(--bg);margin-bottom:12px;}
+.unit-card.locked{opacity:.5;}
+.unit-icon{width:44px;height:44px;border-radius:12px;background:var(--grad1);display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;}
+
+.timer-pill{background:var(--secondary);color:#fff;padding:6px 16px;border-radius:20px;font-weight:700;}
+
+.toggle-switch{width:46px;height:26px;border-radius:14px;background:rgba(108,99,255,.2);position:relative;display:inline-block;transition:.2s;}
+.toggle-switch.on{background:var(--primary);}
+.toggle-switch .knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;}
+.toggle-switch.on .knob{left:23px;}
+
+.tag-pill{display:inline-block;padding:4px 10px;border-radius:8px;background:rgba(108,99,255,.1);color:var(--primary);font-size:12px;font-weight:600;margin:3px;}
+
+.mic-btn{width:64px;height:64px;border-radius:50%;background:var(--grad2);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(255,101,132,.4);}
+.mic-btn.listening{animation:pulse 1s infinite;}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,101,132,.5);}70%{box-shadow:0 0 0 20px rgba(255,101,132,0);}100%{box-shadow:0 0 0 0 rgba(255,101,132,0);}}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted);}
+.section-title{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+.section-title i{color:var(--primary);}
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-thumb{background:rgba(108,99,255,.3);border-radius:8px;}
+.hidden{display:none !important;}
+.text-muted{color:var(--muted);font-size:14px;}
+.flex-between{display:flex;align-items:center;justify-content:space-between;}
+.mt8{margin-top:8px;}.mt16{margin-top:16px;}.mt24{margin-top:24px;}.mb16{margin-bottom:16px;}
+</style>
+</head>
+<body>
+
+<!-- ====================== WELCOME SCREEN ====================== -->
+<div id="welcome-screen">
+  <div class="welcome-card">
+    <div class="welcome-logo">
+      <div class="em">✈️</div>
+      <h1>LingoPilot</h1>
+      <p class="text-muted">Pilote ton apprentissage de l'anglais, du A1 au C1</p>
+    </div>
+
+    <div id="profile-select-view">
+      <h3 class="mb16">Choisis ton profil</h3>
+      <div class="profile-list" id="profile-list"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="showCreateProfile()">
+        <i data-lucide="plus-circle"></i> Nouveau profil
+      </button>
+    </div>
+
+    <div id="profile-create-view" class="hidden">
+      <h3 class="mb16">Crée ton profil</h3>
+      <input type="text" id="new-profile-name" class="input-field" placeholder="Ton prénom">
+      <p class="text-muted mb16">Choisis ton avatar</p>
+      <div class="avatar-pick" id="avatar-pick"></div>
+      <button class="btn btn-primary mt16" style="width:100%;justify-content:center" onclick="createProfile()">
+        <i data-lucide="rocket"></i> Commencer l'aventure
+      </button>
+      <button class="btn btn-ghost mt8" style="width:100%;justify-content:center" onclick="showProfileSelect()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====================== MAIN APP ====================== -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-emoji">✈️</span><span class="brand-text">LingoPilot</span>
+      <button class="collapse-btn" onclick="toggleSidebar()"><i data-lucide="panel-left-close"></i></button>
+    </div>
+    <div class="nav-item active" data-section="home" onclick="navigate('home')"><i data-lucide="home"></i><span class="nav-label">Accueil</span></div>
+    <div class="nav-item" data-section="courses" onclick="navigate('courses')"><i data-lucide="book-open"></i><span class="nav-label">Cours</span></div>
+    <div class="nav-item" data-section="flashcards" onclick="navigate('flashcards')"><i data-lucide="layers"></i><span class="nav-label">Flashcards</span></div>
+    <div class="nav-item" data-section="pronunciation" onclick="navigate('pronunciation')"><i data-lucide="mic"></i><span class="nav-label">Prononciation</span></div>
+    <div class="nav-item" data-section="pro" onclick="navigate('pro')"><i data-lucide="briefcase"></i><span class="nav-label">Pro</span></div>
+    <div class="nav-item" data-section="progress" onclick="navigate('progress')"><i data-lucide="bar-chart-3"></i><span class="nav-label">Progrès</span></div>
+    <div class="nav-item" data-section="settings" onclick="navigate('settings')"><i data-lucide="settings"></i><span class="nav-label">Paramètres</span></div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+    <div class="topbar">
+      <div class="user-chip"><span id="topbar-avatar">🙂</span><strong id="topbar-name">—</strong> <span class="badge" id="topbar-level-badge">A1</span></div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <div class="streak-chip">🔥 <span id="topbar-streak">0</span></div>
+        <button class="theme-toggle" onclick="toggleTheme()"><i data-lucide="moon" id="theme-icon"></i></button>
+      </div>
+    </div>
+
+    <!-- HOME SECTION -->
+    <div class="content-section" id="section-home"></div>
+    <!-- COURSES SECTION -->
+    <div class="content-section hidden" id="section-courses"></div>
+    <!-- FLASHCARDS SECTION -->
+    <div class="content-section hidden" id="section-flashcards"></div>
+    <!-- PRONUNCIATION SECTION -->
+    <div class="content-section hidden" id="section-pronunciation"></div>
+    <!-- PRO SECTION -->
+    <div class="content-section hidden" id="section-pro"></div>
+    <!-- PROGRESS SECTION -->
+    <div class="content-section hidden" id="section-progress"></div>
+    <!-- SETTINGS SECTION -->
+    <div class="content-section hidden" id="section-settings"></div>
+  </div>
+
+  <!-- BOTTOM NAV MOBILE -->
+  <div class="bottom-nav">
+    <div class="nav-item active" data-section="home" onclick="navigate('home')"><i data-lucide="home"></i><span class="nav-label">Accueil</span></div>
+    <div class="nav-item" data-section="courses" onclick="navigate('courses')"><i data-lucide="book-open"></i><span class="nav-label">Cours</span></div>
+    <div class="nav-item" data-section="flashcards" onclick="navigate('flashcards')"><i data-lucide="layers"></i><span class="nav-label">Cards</span></div>
+    <div class="nav-item" data-section="pronunciation" onclick="navigate('pronunciation')"><i data-lucide="mic"></i><span class="nav-label">Audio</span></div>
+    <div class="nav-item" data-section="progress" onclick="navigate('progress')"><i data-lucide="bar-chart-3"></i><span class="nav-label">Progrès</span></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   SECTION 1 — DONNEES PEDAGOGIQUES (questions, flashcards, unités)
+   ========================================================================= */
+
+const AVATARS = ['🙂','😎','🦊','🐱','🐼','🦉','🐸','🦁'];
+const LEVELS = ['A1','A2','B1','B1+','B2','B2+','C1'];
+
+/* ---- Test de positionnement : 40 questions ---- */
+const PLACEMENT_QUESTIONS = [
+  // GRAMMAR (10)
+  {cat:'grammar', level:'A1', q:"Choose the correct form: 'She ___ a teacher.'", opts:['is','are','am','be'], correct:0},
+  {cat:'grammar', level:'A1', q:"Complete: 'They ___ from France.'", opts:['is','are','am','be'], correct:1},
+  {cat:'grammar', level:'A2', q:"Choose the correct past tense: 'Yesterday I ___ to the cinema.'", opts:['go','goes','went','going'], correct:2},
+  {cat:'grammar', level:'A2', q:"Complete: 'There ___ a lot of people at the party.'", opts:['was','were','is','be'], correct:1},
+  {cat:'grammar', level:'B1', q:"Choose correctly: 'I ___ never ___ sushi before.'", opts:["have / eaten","has / eaten","had / eat","have / eat"], correct:0},
+  {cat:'grammar', level:'B1', q:"Complete: 'If it rains, I ___ at home.'", opts:['stay','will stay','would stay','stayed'], correct:1},
+  {cat:'grammar', level:'B1+', q:"Choose: 'By the time we arrived, the film ___ already ___.'", opts:["had / started","has / started","have / start","was / starting"], correct:0},
+  {cat:'grammar', level:'B2', q:"Choose the correct passive form: 'The report ___ by the manager next week.'", opts:["will review","will be reviewed","is reviewed","was reviewed"], correct:1},
+  {cat:'grammar', level:'B2+', q:"Complete the mixed conditional: 'If I had studied medicine, I ___ a doctor now.'", opts:["would be","would have been","will be","had been"], correct:0},
+  {cat:'grammar', level:'C1', q:"Choose the correct inversion: '___ had I arrived when the phone rang.'", opts:["No sooner","Hardly","Scarcely","All of these are correct"], correct:3},
+  // VOCABULARY (10)
+  {cat:'vocabulary', level:'A1', q:"What is the opposite of 'big'?", opts:['small','tall','fast','heavy'], correct:0},
+  {cat:'vocabulary', level:'A1', q:"Choose the correct word: 'I drink ___ every morning.'", opts:['coffee','table','blue','run'], correct:0},
+  {cat:'vocabulary', level:'A2', q:"What do you call the meal you eat in the evening?", opts:['breakfast','lunch','dinner','snack'], correct:2},
+  {cat:'vocabulary', level:'A2', q:"Choose the synonym for 'happy':", opts:['sad','glad','angry','tired'], correct:1},
+  {cat:'vocabulary', level:'B1', q:"Which verb collocates with 'a decision'?", opts:['do','make','have','take'], correct:1},
+  {cat:'vocabulary', level:'B1', q:"Choose the correct collocation: '___ a mistake'", opts:['do','make','have','give'], correct:1},
+  {cat:'vocabulary', level:'B1+', q:"What does 'to look into something' mean?", opts:['to ignore','to investigate','to throw away','to admire'], correct:1},
+  {cat:'vocabulary', level:'B2', q:"Choose the word closest in meaning to 'mitigate':", opts:['worsen','reduce','create','ignore'], correct:1},
+  {cat:'vocabulary', level:'B2+', q:"What does 'notwithstanding' mean?", opts:['because of','despite','in addition to','similar to'], correct:1},
+  {cat:'vocabulary', level:'C1', q:"Choose the most precise synonym for 'ambiguous':", opts:['clear','unclear','simple','obvious'], correct:1},
+  // COMPREHENSION (10)
+  {cat:'comprehension', level:'A1', q:"Text: 'Tom has a dog. The dog is brown.' What color is the dog?", opts:['Black','Brown','White','Grey'], correct:1},
+  {cat:'comprehension', level:'A2', q:"Text: 'Anna wakes up at 7am, then she has breakfast.' What does Anna do first?", opts:['Has breakfast','Wakes up','Goes to school','Sleeps'], correct:1},
+  {cat:'comprehension', level:'B1', q:"Text: 'Despite the rain, the match continued.' What happened?", opts:['The match was cancelled',"It didn't rain",'The match continued anyway','The players left'], correct:2},
+  {cat:'comprehension', level:'B1', q:"Text: 'He was exhausted, yet he kept working.' What does this imply?", opts:['He stopped working','He continued despite tiredness','He was not tired','He felt great'], correct:1},
+  {cat:'comprehension', level:'B1+', q:"Text: 'The company's profits, although modest, were higher than expected.' What is true?", opts:['Profits were huge','Profits were lower than expected','Profits were small but better than predicted','There were no profits'], correct:2},
+  {cat:'comprehension', level:'B2', q:"Text: 'The CEO announced the merger would be finalized pending shareholder approval.' This means:", opts:['The merger is final','The merger depends on approval','The merger was rejected','Shareholders already approved'], correct:1},
+  {cat:'comprehension', level:'B2', q:"Text: 'Critics argue the policy, while well-intentioned, fails to address root causes.' The critics think the policy is:", opts:['Perfect','Badly intentioned','Insufficient','Illegal'], correct:2},
+  {cat:'comprehension', level:'B2+', q:"Text: 'Far from solving the issue, the new regulation exacerbated it.' What happened to the issue?", opts:['It was solved','It got worse','It disappeared','Nothing changed'], correct:1},
+  {cat:'comprehension', level:'C1', q:"Text: 'The findings, contentious as they may be, warrant further investigation.' The author believes the findings:", opts:['Should be ignored','Are universally accepted','Are debatable but deserve study','Are proven false'], correct:2},
+  {cat:'comprehension', level:'C1', q:"Text: 'Were it not for his intervention, the project would have failed.' What does this mean?", opts:['He caused the failure','His intervention saved the project','The project failed anyway','He was not involved'], correct:1},
+  // PRODUCTION / REFORMULATION (10)
+  {cat:'writing', level:'A1', q:"Reformulate informally: 'I would like a coffee.'", opts:["Can I get a coffee?","I require caffeinated beverage.","Coffee acquisition desired.","Negative on coffee."], correct:0},
+  {cat:'writing', level:'A2', q:"Choose the better written sentence:", opts:["Me and him go store.","He and I go to the store.","Him and me goes to store.","I and he go store."], correct:1},
+  {cat:'writing', level:'B1', q:"Make this more polite: 'Give me the report.'", opts:["Give report now.","Could you please give me the report?","Report. Now.","I want report."], correct:1},
+  {cat:'writing', level:'B1', q:"Choose the more formal version of 'I think this is wrong':", opts:["I reckon it's wrong","This seems incorrect to me","It's wrong, dude","Nah, that's off"], correct:1},
+  {cat:'writing', level:'B1+', q:"Reformulate formally: 'We need to talk about this later.'", opts:["We'll chat 'bout it later.","Let's discuss this at a later time.","Talk later, k?","Discussing happens later maybe."], correct:1},
+  {cat:'writing', level:'B2', q:"Choose the most professional way to disagree:", opts:["You're wrong.","I see your point, but I have a different perspective.","Nope, that's false.","Whatever, I disagree."], correct:1},
+  {cat:'writing', level:'B2', q:"Reformulate formally: 'Sorry, can't make it to the meeting.'", opts:["I regret to inform you that I will be unable to attend the meeting.","Can't come, sorry bro.","Meeting? Nah.","Skipping it, sorry."], correct:0},
+  {cat:'writing', level:'B2+', q:"Choose the best academic phrasing for 'This shows that...'", opts:["This kinda shows...","This demonstrates that...","This sorta proves...","This is like showing..."], correct:1},
+  {cat:'writing', level:'C1', q:"Choose the most nuanced reformulation of 'I disagree completely':", opts:["I beg to differ entirely on this matter.","Nuh-uh.","No way, totally wrong.","I disagree, period."], correct:0},
+  {cat:'writing', level:'C1', q:"Reformulate with a cleft sentence: 'I really need your help with this.'", opts:["It is your help that I really need with this.","I help need really this your.","Help, your, need I.","Your help, I need, really."], correct:0},
+];
+
+/* ---- Course units (6 unités complètes) ---- */
+const COURSE_UNITS = [
+ {
+  id:'b1-u1', level:'B1', title:'Present Perfect vs Simple Past',
+  lesson:"Le Present Perfect (have/has + participe passé) relie le passé au présent : on l'utilise quand le moment précis n'est pas mentionné, ou pour une expérience de vie. Le Simple Past s'utilise pour une action terminée à un moment précis du passé (yesterday, in 2020, last week).<br><br>Ex: <i>I have visited Paris.</i> (expérience, pas de date précise)<br><i>I visited Paris in 2019.</i> (date précise → Simple Past)",
+  exercises:[
+   {type:'qcm', q:"Choose: 'I ___ this movie already.'", opts:['saw','have seen','see','seeing'], correct:1, explain:"Pas de date précisée → Present Perfect."},
+   {type:'qcm', q:"Choose: 'She ___ to London last year.'", opts:['has gone','went','goes','go'], correct:1, explain:"'last year' = date précise → Simple Past."},
+   {type:'qcm', q:"Choose: 'They ___ here since 2015.'", opts:['lived','have lived','live','living'], correct:1, explain:"'since' indique une action continue jusqu'à présent → Present Perfect."},
+   {type:'fillblank', text:"I ___ never been to Japan.", options:['have','did','was'], correct:'have', explain:"Present Perfect = have + participe passé."},
+   {type:'fillblank', text:"We ___ the report yesterday.", options:['finished','have finished','finish'], correct:'finished', explain:"'yesterday' → Simple Past."},
+   {type:'reformulate', q:"Reformulate using Present Perfect: 'I started this job three years ago and I still work here.'", opts:["I have worked here for three years.","I worked here three years ago.","I am working here three years.","I work here since three years ago."], correct:0, explain:"Action commencée dans le passé et continue → Present Perfect + 'for'."},
+  ]
+ },
+ {
+  id:'b1-u2', level:'B1', title:'Modal Verbs (should, must, might, could)',
+  lesson:"<b>Must</b> = obligation forte / certitude. <b>Should</b> = conseil. <b>Might/Could</b> = possibilité. <b>Can</b> = capacité/permission.<br><br>Ex: <i>You must wear a seatbelt.</i> (loi, obligation)<br><i>You should see a doctor.</i> (conseil)<br><i>It might rain later.</i> (possibilité incertaine)",
+  exercises:[
+   {type:'qcm', q:"Choose: 'You ___ smoke here, it's forbidden.'", opts:['should','must not','might','can'], correct:1, explain:"Interdiction = must not."},
+   {type:'qcm', q:"Choose: 'I think you ___ apologize to her.'", opts:['should','must','can','might'], correct:0, explain:"Conseil = should."},
+   {type:'qcm', q:"Choose: 'It ___ rain tomorrow, I'm not sure.'", opts:['must','might','should','can'], correct:1, explain:"Possibilité incertaine = might."},
+   {type:'truefalse', q:"'You must to come' is grammatically correct.", answer:false, explain:"Les modaux ne sont jamais suivis de 'to' + verbe."},
+   {type:'fillblank', text:"She ___ be at home, her car is in the driveway.", options:['must','might','should'], correct:'must', explain:"Forte certitude déduite des indices → must."},
+   {type:'reformulate', q:"Reformulate: 'It's a good idea for you to rest.'", opts:["You should rest.","You must rest.","You can rest.","You might rest."], correct:0, explain:"Conseil = should."},
+  ]
+ },
+ {
+  id:'b2-u1', level:'B2', title:'Conditionals (0, 1, 2, 3, mixed)',
+  lesson:"<b>0:</b> vérité générale (If + present, present). <b>1:</b> futur probable (If + present, will). <b>2:</b> hypothèse irréelle présente (If + past, would). <b>3:</b> regret passé (If + had + pp, would have + pp). <b>Mixed:</b> combine passé et présent.",
+  exercises:[
+   {type:'qcm', q:"Choose (type 0): 'If you heat ice, it ___.'", opts:['melts','will melt','would melt','melted'], correct:0, explain:"Vérité générale → présent simple."},
+   {type:'qcm', q:"Choose (type 1): 'If it rains, we ___ inside.'", opts:['stay','stayed','will stay','would stay'], correct:2, explain:"Futur probable → will."},
+   {type:'qcm', q:"Choose (type 2): 'If I ___ rich, I would travel the world.'", opts:['am','was/were','will be','had been'], correct:1, explain:"Hypothèse irréelle présente → past simple (were)."},
+   {type:'qcm', q:"Choose (type 3): 'If she ___ harder, she would have passed.'", opts:['studied','had studied','studies','would study'], correct:1, explain:"Regret passé → had + participe passé."},
+   {type:'qcm', q:"Choose (mixed): 'If I had taken that job, I ___ rich now.'", opts:['would be','would have been','will be','am'], correct:0, explain:"Condition passée, conséquence présente → would + base verbale."},
+   {type:'truefalse', q:"In type 2 conditionals we use 'will' in the if-clause.", answer:false, explain:"Le 'will' n'est jamais dans le if-clause."},
+   {type:'fillblank', text:"If I ___ you, I would accept the offer.", options:['were','am','was'], correct:'were', explain:"Forme soutenue: 'If I were you' (type 2)."},
+  ]
+ },
+ {
+  id:'b2-u2', level:'B2', title:'Passive Voice (all tenses)',
+  lesson:"La voix passive met l'accent sur l'action plutôt que sur l'auteur : be + participe passé. Ex: <i>The cake was eaten.</i> (Simple Past passive). Elle s'utilise à tous les temps : <i>is made / was made / has been made / will be made.</i>",
+  exercises:[
+   {type:'qcm', q:"Passive of 'They built the house in 2010': ", opts:["The house was built in 2010.","The house is built in 2010.","The house has built in 2010.","The house builds in 2010."], correct:0, explain:"Simple Past actif → was/were + pp."},
+   {type:'qcm', q:"Passive of 'They are repairing the car':", opts:["The car is being repaired.","The car was repaired.","The car repairs.","The car has repaired."], correct:0, explain:"Present Continuous passive = is/are being + pp."},
+   {type:'qcm', q:"Passive of 'She will send the email':", opts:["The email will be sent.","The email is sent.","The email was sent.","The email sends."], correct:0, explain:"Futur passive = will be + pp."},
+   {type:'qcm', q:"Passive of 'They have finished the project':", opts:["The project has been finished.","The project was finished.","The project is finished.","The project finishes."], correct:0, explain:"Present Perfect passive = have/has been + pp."},
+   {type:'fillblank', text:"The letter ___ written by John.", options:['was','is being','has'], correct:'was', explain:"Simple Past passive."},
+   {type:'truefalse', q:"Passive voice always needs an agent ('by...').", answer:false, explain:"L'agent est souvent omis quand non pertinent."},
+  ]
+ },
+ {
+  id:'b2-u3', level:'B2', title:'Advanced Vocabulary (collocations + register)',
+  lesson:"Le registre (formel/informel) et les collocations sont essentiels en anglais avancé. Ex: <i>make a decision</i> (pas 'take'), <i>conduct research</i> (formel) vs <i>do research</i> (neutre). Apprendre les mots en blocs (chunks) améliore la fluidité.",
+  exercises:[
+   {type:'qcm', q:"Choose the correct collocation: '___ an effort'", opts:['do','make','have','take'], correct:1, explain:"'Make an effort' est la collocation correcte."},
+   {type:'qcm', q:"Formal register: choose the better word for 'big problem' in a report:", opts:['huge issue','massive problem','significant issue','giant trouble'], correct:2, explain:"'Significant issue' est le registre le plus formel/approprié."},
+   {type:'qcm', q:"Choose the correct collocation: '___ a risk'", opts:['take','do','make','have'], correct:0, explain:"'Take a risk' est la collocation correcte."},
+   {type:'qcm', q:"Which word means 'robust' in a technical context?", opts:['fragile','sturdy','weak','delicate'], correct:1, explain:"'Sturdy' = solide/robuste."},
+   {type:'reformulate', q:"Reformulate formally: 'The plan is pretty good.'", opts:["The plan is fairly satisfactory.","The plan's not bad.","The plan's cool.","The plan rocks."], correct:0, explain:"Registre formel = 'fairly satisfactory'."},
+   {type:'truefalse', q:"'Conduct an investigation' is more formal than 'do an investigation'.", answer:true, explain:"'Conduct' est plus soutenu que 'do'."},
+  ]
+ },
+ {
+  id:'c1-u1', level:'C1', title:'Complex Sentence Structures (inversion, cleft sentences)',
+  lesson:"L'inversion ajoute de l'emphase après des adverbes négatifs en début de phrase (Never, Rarely, No sooner...). Ex: <i>Never have I seen such chaos.</i> Les cleft sentences mettent en relief un élément: <i>It was John who called.</i> / <i>What I need is more time.</i>",
+  exercises:[
+   {type:'qcm', q:"Choose the correct inversion: 'Rarely ___ such dedication.'", opts:["have I seen","I have seen","I saw","did I saw"], correct:0, explain:"Inversion après 'Rarely' → auxiliaire + sujet."},
+   {type:'qcm', q:"Choose the correct cleft sentence: '___ that surprised me the most.'", opts:["It was his reaction","His reaction was it","It his reaction was","Was it his reaction"], correct:0, explain:"Cleft sentence: 'It was X that...'"},
+   {type:'qcm', q:"Choose the correct inversion: 'Not only ___ late, but he also forgot the documents.'", opts:["did he arrive","he arrived","he did arrive","arrived he"], correct:0, explain:"Inversion après 'Not only' → did + sujet + verbe."},
+   {type:'reformulate', q:"Reformulate with a cleft sentence: 'I need more time, not money.'", opts:["What I need is more time, not money.","I more time need, not money.","Time I need, money not.","Need I more time not money."], correct:0, explain:"Cleft 'What...is' met l'accent sur 'more time'."},
+   {type:'qcm', q:"Choose the correct inversion: 'Under no circumstances ___ this door.'", opts:["should you open","you should open","you open should","open you should"], correct:0, explain:"Inversion après expression négative en tête de phrase."},
+   {type:'truefalse', q:"Cleft sentences are mainly used in very informal speech.", answer:false, explain:"Elles sont surtout utilisées à l'écrit/à l'oral soutenu pour l'emphase."},
+  ]
+ },
+];
+
+/* ---- Flashcard decks (4 decks, 15+ cartes chacun) ---- */
+const FLASHCARD_DECKS = {
+ vocab: {
+  name:"Core Vocabulary B2-C1", icon:'book-marked',
+  cards:[
+   {front:'conscientious', back:"Careful and thorough / consciencieux. Ex: She is a conscientious worker."},
+   {front:'leverage', back:"To use something to maximum advantage / tirer parti de. Ex: We leveraged our network to find clients."},
+   {front:'pursuant to', back:"In accordance with / conformément à. Ex: Pursuant to the contract, payment is due in 30 days."},
+   {front:'notwithstanding', back:"Despite / malgré. Ex: Notwithstanding the delay, the project succeeded."},
+   {front:'liaise', back:"To cooperate/communicate with / assurer la liaison. Ex: I'll liaise with the marketing team."},
+   {front:'streamline', back:"To make a process more efficient / rationaliser. Ex: We streamlined the approval process."},
+   {front:'mitigate', back:"To reduce the severity of / atténuer. Ex: Measures were taken to mitigate the risk."},
+   {front:'endeavour', back:"To try hard / s'efforcer de. Ex: We will endeavour to respond within 24 hours."},
+   {front:'concise', back:"Giving information clearly in few words / concis. Ex: Please keep your report concise."},
+   {front:'ambiguous', back:"Open to more than one interpretation / ambigu. Ex: The instructions were ambiguous."},
+   {front:'pivotal', back:"Of crucial importance / central, déterminant. Ex: This was a pivotal moment for the company."},
+   {front:'holistic', back:"Considering the whole rather than parts / holistique. Ex: We need a holistic approach."},
+   {front:'robust', back:"Strong and effective / robuste, solide. Ex: We need a robust strategy."},
+   {front:'pragmatic', back:"Dealing with things sensibly / pragmatique. Ex: Let's take a pragmatic approach."},
+   {front:'forthcoming', back:"About to happen / à venir, prochain. Ex: Details will be provided in the forthcoming meeting."},
+   {front:'discrepancy', back:"A lack of consistency / écart, incohérence. Ex: There's a discrepancy in the figures."},
+   {front:'feasible', back:"Possible to do easily / réalisable. Ex: Is this timeline feasible?"},
+  ]
+ },
+ professional:{
+  name:"Professional English", icon:'briefcase',
+  cards:[
+   {front:"I'd like to draw your attention to...", back:"Used to highlight something important in a meeting or email. / Je voudrais attirer votre attention sur..."},
+   {front:"As per our discussion...", back:"Refers to a previous conversation. / Comme convenu lors de notre discussion."},
+   {front:"Please find attached...", back:"Used in emails to refer to an attachment. / Veuillez trouver ci-joint..."},
+   {front:"To follow up on...", back:"Used to continue a previous topic. / Pour faire suite à..."},
+   {front:"Let's circle back on this", back:"Let's discuss this again later. / Revenons sur ce sujet plus tard."},
+   {front:"Going forward...", back:"From now on. / À l'avenir..."},
+   {front:"The bottom line is...", back:"The main point / conclusion. / L'essentiel est que..."},
+   {front:"To put it in a nutshell...", back:"To summarize briefly. / En résumé..."},
+   {front:"I'll keep you posted", back:"I will give you updates. / Je vous tiendrai informé."},
+   {front:"Let's take this offline", back:"Let's discuss this privately/later. / Discutons-en en privé."},
+   {front:"At your earliest convenience", back:"As soon as possible (polite). / Dès que possible."},
+   {front:"I look forward to hearing from you", back:"Polite email closing. / Dans l'attente de votre retour."},
+   {front:"Could you elaborate on that?", back:"Can you explain further? / Pourriez-vous développer ?"},
+   {front:"Let's touch base next week", back:"Let's briefly reconnect next week. / Faisons un point la semaine prochaine."},
+   {front:"I'm afraid that won't be possible", back:"Polite way to refuse. / Je crains que ce ne soit pas possible."},
+  ]
+ },
+ phrasal:{
+  name:"Phrasal Verbs", icon:'shuffle',
+  cards:[
+   {front:'bring up', back:"To mention a topic / mentionner. Ex: She brought up the budget issue in the meeting."},
+   {front:'carry out', back:"To perform/complete a task / réaliser. Ex: We carried out a full audit."},
+   {front:'look into', back:"To investigate / examiner. Ex: We'll look into the complaint."},
+   {front:'put off', back:"To postpone / reporter. Ex: They put off the meeting until Friday."},
+   {front:'take on', back:"To accept responsibility / prendre en charge. Ex: She took on a new role."},
+   {front:'come across', back:"To find by chance / tomber sur. Ex: I came across an old report."},
+   {front:'deal with', back:"To handle / gérer. Ex: We need to deal with this issue quickly."},
+   {front:'set up', back:"To establish / mettre en place. Ex: We set up a new process."},
+   {front:'follow up', back:"To pursue further action / relancer. Ex: I'll follow up with the client."},
+   {front:'run out of', back:"To have no more of something / manquer de. Ex: We ran out of supplies."},
+   {front:'figure out', back:"To understand/solve / comprendre. Ex: Let's figure out the root cause."},
+   {front:'point out', back:"To indicate / signaler. Ex: He pointed out a mistake in the data."},
+   {front:'sort out', back:"To resolve / régler. Ex: We need to sort out this issue."},
+   {front:'catch up', back:"To reach the same level / rattraper. Ex: Let's catch up on the project status."},
+   {front:'hand in', back:"To submit / remettre. Ex: Please hand in the report by Friday."},
+  ]
+ },
+ falsefriends:{
+  name:"False Friends FR/EN", icon:'alert-triangle',
+  cards:[
+   {front:'actually', back:"= en fait / en réalité (PAS 'actuellement'). Ex: Actually, I disagree with you."},
+   {front:'eventually', back:"= finalement / au bout du compte (PAS 'éventuellement'). Ex: We eventually found a solution."},
+   {front:'sensible', back:"= raisonnable / sensé (PAS 'sensible' = sensitive). Ex: That's a sensible decision."},
+   {front:'library', back:"= bibliothèque (PAS 'librairie' = bookshop). Ex: I borrowed this book from the library."},
+   {front:'demand', back:"= exiger (PAS 'demander' = ask). Ex: They demand an explanation."},
+   {front:'attend', back:"= assister à (PAS 'attendre' = wait). Ex: I will attend the meeting."},
+   {front:'achieve', back:"= réaliser/atteindre (PAS 'achever' = finish/end). Ex: We achieved our goal."},
+   {front:'large', back:"= grand (PAS 'large' = wide). Ex: They live in a large house."},
+   {front:'injure', back:"= blesser physiquement (PAS 'injurier' = insult). Ex: He injured his leg."},
+   {front:'pass an exam', back:"= réussir un examen (PAS 'passer un examen' = take an exam). Ex: I passed my exam."},
+   {front:'sympathetic', back:"= compatissant (PAS 'sympathique' = nice/friendly). Ex: She was very sympathetic about my loss."},
+   {front:'rest', back:"= se reposer (PAS 'rester' = stay). Ex: I need to rest after work."},
+   {front:'cave', back:"= grotte (PAS 'cave' = cellar). Ex: We explored an ancient cave."},
+   {front:'process', back:"= processus, mais aussi traiter (PAS uniquement 'procès' = trial). Ex: We need to process this order."},
+   {front:'coin', back:"= pièce de monnaie (PAS 'coin' = corner). Ex: I found a coin on the floor."},
+  ]
+ },
+ meetings:{
+  name:"Meetings & Presentations", icon:'presentation',
+  cards:[
+   {front:"Shall we get started?", back:"Used to open a meeting. / On commence ?"},
+   {front:"Could I just come in here?", back:"Polite way to interrupt. / Puis-je intervenir ?"},
+   {front:"I'd like to hand over to...", back:"Used to give the floor to someone. / Je laisse la parole à..."},
+   {front:"To sum up...", back:"Used to conclude. / Pour résumer..."},
+   {front:"Does anyone have questions?", back:"Used to invite questions. / Avez-vous des questions ?"},
+   {front:"Let's move on to the next point", back:"Used to transition. / Passons au point suivant."},
+  ]
+ }
+};
+
+/* ---- Pronunciation data ---- */
+const MINIMAL_PAIRS = [
+ {pair:['sheep','ship'], sound:'/iː/ vs /ɪ/'},
+ {pair:['feel','fill'], sound:'/iː/ vs /ɪ/'},
+ {pair:['heat','hit'], sound:'/iː/ vs /ɪ/'},
+ {pair:['leave','live'], sound:'/iː/ vs /ɪ/'},
+ {pair:['think','sink'], sound:'/θ/ vs /s/'},
+ {pair:['three','tree'], sound:'/θ/ vs /t/'},
+ {pair:['thank','sank'], sound:'/θ/ vs /s/'},
+ {pair:['mouth','mouse'], sound:'/θ/ vs /s/'},
+ {pair:['very','berry'], sound:'/v/ vs /b/'},
+ {pair:['vest','best'], sound:'/v/ vs /b/'},
+ {pair:['bad','bed'], sound:'/æ/ vs /ɛ/'},
+ {pair:['man','men'], sound:'/æ/ vs /ɛ/'},
+ {pair:['sad','said'], sound:'/æ/ vs /ɛ/'},
+ {pair:['caught','cot'], sound:'/ɔː/ vs /ɒ/'},
+ {pair:['bought','bot'], sound:'/ɔː/ vs /ɒ/'},
+];
+
+const HARD_WORDS = [
+ {word:'thorough', ipa:'/ˈθʌrə/'}, {word:'although', ipa:'/ɔːlˈðəʊ/'}, {word:'colonel', ipa:'/ˈkɜːnəl/'},
+ {word:'queue', ipa:'/kjuː/'}, {word:'subtle', ipa:'/ˈsʌtəl/'}, {word:'debt', ipa:'/dɛt/'},
+ {word:'island', ipa:'/ˈaɪlənd/'}, {word:'psychology', ipa:'/saɪˈkɒlədʒi/'}, {word:'receipt', ipa:'/rɪˈsiːt/'},
+ {word:'Wednesday', ipa:'/ˈwɛnzdeɪ/'}, {word:'business', ipa:'/ˈbɪznɪs/'}, {word:'comfortable', ipa:'/ˈkʌmftəbl/'},
+ {word:'temperature', ipa:'/ˈtɛmprɪtʃə/'}, {word:'february', ipa:'/ˈfɛbrʊri/'}, {word:'particularly', ipa:'/pəˈtɪkjʊləli/'},
+ {word:'entrepreneur', ipa:'/ˌɒntrəprəˈnɜː/'}, {word:'rural', ipa:'/ˈrʊərəl/'}, {word:'sixth', ipa:'/sɪksθ/'},
+ {word:'clothes', ipa:'/kləʊðz/'}, {word:'choir', ipa:'/ˈkwaɪə/'}, {word:'epitome', ipa:'/ɪˈpɪtəmi/'},
+ {word:'specifically', ipa:'/spəˈsɪfɪkli/'}, {word:'rhythm', ipa:'/ˈrɪðəm/'}, {word:'squirrel', ipa:'/ˈskwɪrəl/'},
+ {word:'anemone', ipa:'/əˈnɛməni/'}, {word:'worcestershire', ipa:'/ˈwʊstərʃə/'}, {word:'hierarchy', ipa:'/ˈhaɪərɑːki/'},
+ {word:'mischievous', ipa:'/ˈmɪstʃɪvəs/'}, {word:'often', ipa:'/ˈɒfən/'}, {word:'jewellery', ipa:'/ˈdʒuːəlri/'},
+];
+
+const ORAL_JOURNAL_PROMPTS = [
+ {q:"Tell me one thing you did yesterday.", keywords:['yesterday','did','went','worked','i']},
+ {q:"What is your favorite season and why?", keywords:['favorite','season','because','like']},
+ {q:"Describe your job in a few sentences.", keywords:['job','work','company','i']},
+ {q:"What did you eat for breakfast today?", keywords:['breakfast','ate','today','i']},
+ {q:"Talk about a goal you have for this year.", keywords:['goal','year','want','plan']},
+];
+
+/* ---- Professional module content ---- */
+const PRO_VOCAB = ['compliance','protocol','audit','validation','deviation','CAPA','SOP','batch record','specification','approval','peer review'];
+
+const PRO_EMAIL_EXERCISES = [
+ {text:"___ ,\\n\\nI hope this email finds you well. ___ the meeting minutes from yesterday.\\n\\n___ hearing from you.\\n\\nBest regards,", blanks:[
+   {options:['Dear Mr. Smith','Hey dude'], correct:'Dear Mr. Smith'},
+   {options:['Please find attached','Gimme'], correct:'Please find attached'},
+   {options:['Looking forward to','Waiting 4'], correct:'Looking forward to'},
+ ]}
+];
+
+const PRO_REFORMULATION = [
+ {informal:"Can you send me that ASAP?", formal:"Could you please send that to me as soon as possible?"},
+ {informal:"That's not gonna work.", formal:"I'm afraid this approach will not be effective."},
+ {informal:"I dunno about that.", formal:"I am not entirely certain about that."},
+ {informal:"Big problem with the data.", formal:"There is a significant issue with the data."},
+ {informal:"Let's catch up later.", formal:"Let's reconnect at a later time."},
+ {informal:"We messed up the order.", formal:"An error occurred with the order."},
+ {informal:"Thanks a ton!", formal:"Thank you very much for your assistance."},
+ {informal:"I'm super busy rn.", formal:"I currently have a very demanding workload."},
+ {informal:"Can we push the deadline?", formal:"Would it be possible to extend the deadline?"},
+ {informal:"That's on me.", formal:"I take full responsibility for that."},
+];
+
+const INTERVIEW_QUESTIONS = [
+ {q:"Tell me about yourself.", model:"I'm a [role] with [X years] of experience in [field]. I specialize in [skills], and I'm currently looking for opportunities to [goal]."},
+ {q:"What are your strengths?", model:"One of my key strengths is [strength], which I demonstrated when [example]."},
+ {q:"Why do you want to work here?", model:"I'm drawn to your company's focus on [value], and I believe my background in [field] aligns well with your goals."},
+ {q:"Where do you see yourself in 5 years?", model:"I see myself having grown into a role with more responsibility, ideally [specific goal], while continuing to develop my expertise in [field]."},
+];
+
+/* =========================================================================
+   SECTION 2 — SYSTEME DE PROFILS & LOCALSTORAGE
+   ========================================================================= */
+
+let currentProfile = null; // active profile object
+let selectedAvatar = AVATARS[0];
+
+function getProfileList(){
+  try{ return JSON.parse(localStorage.getItem('lingopilot_profiles')||'[]'); }catch(e){return [];}
+}
+function saveProfileList(list){ localStorage.setItem('lingopilot_profiles', JSON.stringify(list)); }
+
+function defaultProfileData(name, avatar){
+  return {
+    id: 'p_' + Date.now(),
+    name, avatar,
+    level: 'A1',
+    placementDone:false,
+    placementScores:{grammar:0,vocabulary:0,comprehension:0,writing:0,pronunciation:50},
+    unitsProgress:{}, // unitId -> {done:bool, score:number}
+    flashcards:{}, // deckId -> {cardIndex: {interval,easeFactor,dueDate,repetitions}}
+    customCards:[],
+    streak:0, lastActiveDate:null, bestStreak:0,
+    xpHistory:{}, // date -> xp
+    todayXP:0, todayDate:null,
+    checkpointsValidated:[],
+    errorBook:[], // {question, count}
+    settings:{theme:'light', dailyGoal:10, lang:'fr'},
+  };
+}
+
+function saveCurrentProfile(){
+  if(!currentProfile) return;
+  localStorage.setItem('lingopilot_profile_'+currentProfile.id, JSON.stringify(currentProfile));
+}
+function loadProfile(id){
+  const raw = localStorage.getItem('lingopilot_profile_'+id);
+  if(!raw) return null;
+  return JSON.parse(raw);
+}
+
+function renderProfileList(){
+  const list = getProfileList();
+  const container = document.getElementById('profile-list');
+  container.innerHTML='';
+  if(list.length===0){
+    container.innerHTML = '<p class="text-muted" style="text-align:center;padding:20px 0;">Aucun profil pour le moment. Crée-en un !</p>';
+    return;
+  }
+  list.forEach(p=>{
+    const row = document.createElement('div');
+    row.className='profile-row';
+    row.innerHTML = `<span style="font-size:26px;">${p.avatar}</span><span class="pname">${p.name}</span>
+      <button class="btn btn-ghost" onclick="loginProfile('${p.id}')"><i data-lucide="log-in"></i></button>
+      <button class="btn btn-ghost" onclick="deleteProfile('${p.id}',event)" style="color:#FF4F64;"><i data-lucide="trash-2"></i></button>`;
+    container.appendChild(row);
+  });
+  lucide.createIcons();
+}
+
+function showCreateProfile(){
+  document.getElementById('profile-select-view').classList.add('hidden');
+  document.getElementById('profile-create-view').classList.remove('hidden');
+  const pick = document.getElementById('avatar-pick');
+  pick.innerHTML='';
+  AVATARS.forEach(a=>{
+    const div = document.createElement('div');
+    div.className = 'avatar-opt' + (a===selectedAvatar?' selected':'');
+    div.textContent = a;
+    div.onclick = ()=>{selectedAvatar=a; document.querySelectorAll('.avatar-opt').forEach(el=>el.classList.remove('selected')); div.classList.add('selected');};
+    pick.appendChild(div);
+  });
+}
+function showProfileSelect(){
+  document.getElementById('profile-select-view').classList.remove('hidden');
+  document.getElementById('profile-create-view').classList.add('hidden');
+  renderProfileList();
+}
+
+function createProfile(){
+  const name = document.getElementById('new-profile-name').value.trim();
+  if(!name){ alert('Merci de saisir un prénom.'); return; }
+  const data = defaultProfileData(name, selectedAvatar);
+  const list = getProfileList();
+  list.push({id:data.id, name:data.name, avatar:data.avatar});
+  saveProfileList(list);
+  currentProfile = data;
+  saveCurrentProfile();
+  enterApp(true);
+}
+
+function loginProfile(id){
+  const data = loadProfile(id);
+  if(!data){ alert('Profil introuvable'); return; }
+  currentProfile = data;
+  checkStreak();
+  enterApp(false);
+}
+
+function deleteProfile(id, ev){
+  ev.stopPropagation();
+  if(!confirm('Supprimer ce profil et toutes ses données ?')) return;
+  let list = getProfileList().filter(p=>p.id!==id);
+  saveProfileList(list);
+  localStorage.removeItem('lingopilot_profile_'+id);
+  renderProfileList();
+}
+
+function checkStreak(){
+  const today = new Date().toDateString();
+  if(currentProfile.lastActiveDate === today) return;
+  const yesterday = new Date(Date.now()-86400000).toDateString();
+  if(currentProfile.lastActiveDate === yesterday){
+    currentProfile.streak += 1;
+  } else if(currentProfile.lastActiveDate !== today){
+    currentProfile.streak = 1;
+  }
+  currentProfile.bestStreak = Math.max(currentProfile.bestStreak||0, currentProfile.streak);
+  currentProfile.lastActiveDate = today;
+  if(currentProfile.todayDate !== today){ currentProfile.todayXP = 0; currentProfile.todayDate = today; }
+  saveCurrentProfile();
+}
+
+function addXP(amount){
+  const today = new Date().toDateString();
+  if(currentProfile.todayDate !== today){ currentProfile.todayXP = 0; currentProfile.todayDate = today; }
+  currentProfile.todayXP += amount;
+  currentProfile.xpHistory[today] = (currentProfile.xpHistory[today]||0) + amount;
+  saveCurrentProfile();
+  updateTopbar();
+}
+
+function enterApp(isNew){
+  document.getElementById('welcome-screen').style.display='none';
+  document.getElementById('app').classList.add('active');
+  applyTheme(currentProfile.settings.theme);
+  updateTopbar();
+  renderHome();
+  navigate('home');
+  if(isNew || !currentProfile.placementDone){
+    setTimeout(()=>{ if(confirm("Veux-tu commencer par le test de positionnement (5-10 min) pour évaluer ton niveau ?")) startPlacementTest(); }, 400);
+  }
+}
+
+function updateTopbar(){
+  document.getElementById('topbar-avatar').textContent = currentProfile.avatar;
+  document.getElementById('topbar-name').textContent = currentProfile.name;
+  document.getElementById('topbar-streak').textContent = currentProfile.streak||0;
+  const badge = document.getElementById('topbar-level-badge');
+  badge.textContent = currentProfile.level;
+  badge.className = 'badge badge-'+currentProfile.level.replace('+','P');
+}
+
+/* =========================================================================
+   SECTION 3 — ALGORITHME SRS (SM-2)
+   ========================================================================= */
+
+function initCardState(){
+  return {interval:0, easeFactor:2.5, dueDate: new Date().toISOString(), repetitions:0};
+}
+
+function getCardState(deckId, idx){
+  if(!currentProfile.flashcards[deckId]) currentProfile.flashcards[deckId]={};
+  if(!currentProfile.flashcards[deckId][idx]) currentProfile.flashcards[deckId][idx]=initCardState();
+  return currentProfile.flashcards[deckId][idx];
+}
+
+function sm2Update(state, quality){
+  // quality: 0 again,1 hard,3 good,5 easy
+  if(quality < 3){
+    state.repetitions = 0;
+    state.interval = 1;
+  } else {
+    state.repetitions += 1;
+    if(state.repetitions === 1) state.interval = 1;
+    else if(state.repetitions === 2) state.interval = 6;
+    else state.interval = Math.round(state.interval * state.easeFactor);
+  }
+  state.easeFactor = Math.max(1.3, state.easeFactor + (0.1 - (5-quality)*(0.08+(5-quality)*0.02)));
+  const due = new Date();
+  due.setDate(due.getDate() + state.interval);
+  state.dueDate = due.toISOString();
+  return state;
+}
+
+function getDueCards(deckId, totalCards){
+  const due = [];
+  for(let i=0;i<totalCards;i++){
+    const st = getCardState(deckId, i);
+    if(new Date(st.dueDate) <= new Date()) due.push(i);
+  }
+  return due;
+}
+
+/* =========================================================================
+   SECTION 4 — LOGIQUE D'EXERCICES & SCORING
+   ========================================================================= */
+
+function addErrorBookEntry(question){
+  let entry = currentProfile.errorBook.find(e=>e.question===question);
+  if(entry) entry.count += 1;
+  else currentProfile.errorBook.push({question, count:1});
+  saveCurrentProfile();
+}
+
+/* ---------------- PLACEMENT TEST ---------------- */
+let placementState = {idx:0, scores:{grammar:0,vocabulary:0,comprehension:0,writing:0}, totals:{grammar:0,vocabulary:0,comprehension:0,writing:0}, currentLevelIdx:2, consecutiveCorrect:0, consecutiveWrong:0};
+
+function startPlacementTest(){
+  placementState = {idx:0, scores:{grammar:0,vocabulary:0,comprehension:0,writing:0}, totals:{grammar:0,vocabulary:0,comprehension:0,writing:0}, currentLevelIdx:2, consecutiveCorrect:0, consecutiveWrong:0, order: shuffle([...Array(PLACEMENT_QUESTIONS.length).keys()])};
+  navigate('home');
+  renderPlacementQuestion();
+}
+
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+
+function renderPlacementQuestion(){
+  const section = document.getElementById('section-home');
+  if(placementState.idx >= 40){ finishPlacementTest(); return; }
+  const qIdx = placementState.order[placementState.idx];
+  const q = PLACEMENT_QUESTIONS[qIdx];
+  section.innerHTML = `
+   <div class="card">
+     <div class="flex-between mb16">
+       <h3>📝 Test de positionnement</h3>
+       <span class="text-muted">${placementState.idx+1} / 40</span>
+     </div>
+     <div class="progress-bar mb16"><div class="progress-fill" style="width:${(placementState.idx/40)*100}%"></div></div>
+     <p class="tag-pill">${q.cat}</p>
+     <h4 class="mt8 mb16">${q.q}</h4>
+     <div id="placement-options"></div>
+   </div>`;
+  const optsDiv = document.getElementById('placement-options');
+  q.opts.forEach((opt,i)=>{
+    const btn = document.createElement('button');
+    btn.className='option-btn'; btn.textContent = opt;
+    btn.onclick = ()=>answerPlacement(q, i, btn);
+    optsDiv.appendChild(btn);
+  });
+}
+
+function answerPlacement(q, chosenIdx, btn){
+  document.querySelectorAll('#placement-options .option-btn').forEach(b=>b.disabled=true);
+  const correct = chosenIdx === q.correct;
+  placementState.totals[q.cat]++;
+  if(correct){
+    btn.classList.add('correct');
+    placementState.scores[q.cat]++;
+    placementState.consecutiveCorrect++; placementState.consecutiveWrong=0;
+    if(placementState.consecutiveCorrect>=3){ placementState.currentLevelIdx=Math.min(6,placementState.currentLevelIdx+1); placementState.consecutiveCorrect=0; }
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('#placement-options .option-btn')[q.correct].classList.add('correct');
+    placementState.consecutiveWrong++; placementState.consecutiveCorrect=0;
+    if(placementState.consecutiveWrong>=2){ placementState.currentLevelIdx=Math.max(0,placementState.currentLevelIdx-1); placementState.consecutiveWrong=0; }
+  }
+  setTimeout(()=>{ placementState.idx++; renderPlacementQuestion(); }, 900);
+}
+
+function finishPlacementTest(){
+  const s = placementState.scores, t = placementState.totals;
+  const pct = (cat)=> t[cat]? Math.round((s[cat]/t[cat])*100) : 50;
+  currentProfile.placementScores = {
+    grammar:pct('grammar'), vocabulary:pct('vocabulary'), comprehension:pct('comprehension'), writing:pct('writing'), pronunciation:50
+  };
+  currentProfile.level = LEVELS[placementState.currentLevelIdx];
+  currentProfile.placementDone = true;
+  saveCurrentProfile();
+  updateTopbar();
+  const section = document.getElementById('section-home');
+  section.innerHTML = `
+    <div class="card" style="text-align:center;">
+      <h2>🎉 Test terminé !</h2>
+      <p class="text-muted mt8">Ton niveau estimé :</p>
+      <div style="font-size:40px;margin:12px 0;"><span class="badge badge-${currentProfile.level.replace('+','P')}" style="font-size:18px;padding:8px 20px;">${currentProfile.level}</span></div>
+      <div class="chart-box mt16" id="placement-radar"></div>
+      <button class="btn btn-primary mt24" onclick="navigate('home')">Continuer vers l'accueil</button>
+    </div>`;
+  drawRadarChart('placement-radar', currentProfile.placementScores);
+}
+
+/* ---------------- COURSE EXERCISES ---------------- */
+let unitSessionState = null;
+
+function openUnit(unitId){
+  const unit = COURSE_UNITS.find(u=>u.id===unitId);
+  if(!unit) return;
+  unitSessionState = {unit, idx:0, correctCount:0};
+  renderUnitLesson();
+}
+
+function renderUnitLesson(){
+  const section = document.getElementById('section-courses');
+  const u = unitSessionState.unit;
+  section.innerHTML = `
+   <div class="card">
+     <button class="btn btn-ghost mb16" onclick="renderCourses()"><i data-lucide="arrow-left"></i> Retour</button>
+     <span class="badge badge-${u.level.replace('+','P')}">${u.level}</span>
+     <h2 class="mt8">${u.title}</h2>
+     <div class="mt16" style="line-height:1.7;">${u.lesson}</div>
+     <button class="btn btn-primary mt24" onclick="renderUnitExercise()"><i data-lucide="play"></i> Commencer les exercices (${u.exercises.length})</button>
+   </div>`;
+  lucide.createIcons();
+}
+
+function renderUnitExercise(){
+  const section = document.getElementById('section-courses');
+  const u = unitSessionState.unit;
+  if(unitSessionState.idx >= u.exercises.length){ finishUnit(); return; }
+  const ex = u.exercises[unitSessionState.idx];
+  let html = `<div class="card">
+    <div class="flex-between mb16">
+      <span class="text-muted">Exercice ${unitSessionState.idx+1}/${u.exercises.length}</span>
+      <div class="progress-bar" style="width:140px;"><div class="progress-fill" style="width:${(unitSessionState.idx/u.exercises.length)*100}%"></div></div>
+    </div>`;
+
+  if(ex.type==='qcm' || ex.type==='reformulate'){
+    html += `<h4 class="mb16">${ex.q}</h4><div id="ex-options"></div>`;
+  } else if(ex.type==='fillblank'){
+    html += `<h4 class="mb16">Complète la phrase :</h4><p style="font-size:18px;margin-bottom:16px;">${ex.text.replace('___','<span style="color:var(--primary);font-weight:700;">______</span>')}</p><div id="ex-options" style="display:flex;gap:10px;flex-wrap:wrap;"></div>`;
+  } else if(ex.type==='truefalse'){
+    html += `<h4 class="mb16">Vrai ou Faux ?</h4><p style="font-size:16px;margin-bottom:16px;">${ex.q}</p>
+      <div style="display:flex;gap:12px;">
+        <button class="btn btn-outline" id="tf-true" onclick="answerTrueFalse(true)">✅ Vrai</button>
+        <button class="btn btn-outline" id="tf-false" onclick="answerTrueFalse(false)">❌ Faux</button>
+      </div>`;
+  }
+  html += `<div id="ex-explain"></div></div>`;
+  section.innerHTML = html;
+
+  if(ex.type==='qcm' || ex.type==='reformulate'){
+    const optsDiv = document.getElementById('ex-options');
+    ex.opts.forEach((opt,i)=>{
+      const btn = document.createElement('button');
+      btn.className='option-btn'; btn.textContent = opt;
+      btn.onclick = ()=>answerExercise(ex, i===ex.correct, btn, ex.opts, ex.correct);
+      optsDiv.appendChild(btn);
+    });
+  } else if(ex.type==='fillblank'){
+    const optsDiv = document.getElementById('ex-options');
+    ex.options.forEach(opt=>{
+      const btn = document.createElement('button');
+      btn.className='option-btn'; btn.style.width='auto'; btn.textContent = opt;
+      btn.onclick = ()=>answerExercise(ex, opt===ex.correct, btn, null, null);
+      optsDiv.appendChild(btn);
+    });
+  }
+}
+
+function answerTrueFalse(val){
+  const ex = unitSessionState.unit.exercises[unitSessionState.idx];
+  const correct = val === ex.answer;
+  document.getElementById('tf-true').disabled=true; document.getElementById('tf-false').disabled=true;
+  const btn = val? document.getElementById('tf-true') : document.getElementById('tf-false');
+  btn.classList.add(correct?'correct':'wrong');
+  if(!correct){ (ex.answer? document.getElementById('tf-true') : document.getElementById('tf-false')).classList.add('correct'); }
+  showExplainAndNext(ex, correct);
+}
+
+function answerExercise(ex, correct, btn, opts, correctIdx){
+  document.querySelectorAll('#ex-options .option-btn').forEach(b=>b.disabled=true);
+  if(correct){ btn.classList.add('correct'); }
+  else {
+    btn.classList.add('wrong');
+    if(opts) document.querySelectorAll('#ex-options .option-btn')[correctIdx].classList.add('correct');
+  }
+  showExplainAndNext(ex, correct);
+}
+
+function showExplainAndNext(ex, correct){
+  if(correct) unitSessionState.correctCount++;
+  else addErrorBookEntry(ex.q || ex.text);
+  document.getElementById('ex-explain').innerHTML = `<div class="explain-box">${correct?'✅ Correct ! ':'❌ '}${ex.explain||''}</div>`;
+  const btnNext = document.createElement('button');
+  btnNext.className='btn btn-primary mt16'; btnNext.textContent = unitSessionState.idx+1 >= unitSessionState.unit.exercises.length ? 'Voir le résultat' : 'Suivant';
+  btnNext.onclick = ()=>{ unitSessionState.idx++; renderUnitExercise(); };
+  document.querySelector('#section-courses .card').appendChild(btnNext);
+}
+
+function finishUnit(){
+  const u = unitSessionState.unit;
+  const score = Math.round((unitSessionState.correctCount / u.exercises.length)*100);
+  currentProfile.unitsProgress[u.id] = {done: score>=75, score};
+  if(score>=75) addXP(20); else addXP(8);
+  saveCurrentProfile();
+  const section = document.getElementById('section-courses');
+  section.innerHTML = `
+   <div class="card" style="text-align:center;">
+     <h2>${score>=75?'🎉 Unité validée !':'💪 Continue tes efforts'}</h2>
+     <p class="mt8 text-muted">Score : ${score}%</p>
+     <div class="progress-bar mt16" style="max-width:300px;margin:0 auto;"><div class="progress-fill" style="width:${score}%"></div></div>
+     <p class="mt16">${score>=75?"Tu débloques l'unité suivante !":"Il te faut au moins 75% pour valider. Retente l'unité !"}</p>
+     <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;">
+       <button class="btn btn-outline" onclick="openUnit('${u.id}')">Recommencer</button>
+       <button class="btn btn-primary" onclick="renderCourses()">Retour aux cours</button>
+     </div>
+   </div>`;
+}
+
+/* ---------------- CHECKPOINTS ---------------- */
+let checkpointState = null;
+
+function startCheckpoint(level){
+  const pool = PLACEMENT_QUESTIONS.filter(q=>true); // mixed pool covering levels
+  const shuffled = shuffle([...pool.keys()]).slice(0,20);
+  checkpointState = {questions:shuffled, idx:0, correct:0, level, startTime:Date.now(), timerInterval:null};
+  renderCheckpointQuestion();
+}
+
+function renderCheckpointQuestion(){
+  const section = document.getElementById('section-courses');
+  if(checkpointState.idx>=20){ finishCheckpoint(); return; }
+  const q = PLACEMENT_QUESTIONS[checkpointState.questions[checkpointState.idx]];
+  const elapsed = Math.floor((Date.now()-checkpointState.startTime)/1000);
+  section.innerHTML = `
+   <div class="card">
+     <div class="flex-between mb16">
+       <h3>⏱️ Checkpoint ${checkpointState.level}</h3>
+       <span class="timer-pill" id="checkpoint-timer">${formatTime(elapsed)}</span>
+     </div>
+     <p class="text-muted mb16">Question ${checkpointState.idx+1}/20</p>
+     <h4 class="mb16">${q.q}</h4>
+     <div id="cp-options"></div>
+   </div>`;
+  const optsDiv = document.getElementById('cp-options');
+  q.opts.forEach((opt,i)=>{
+    const btn = document.createElement('button');
+    btn.className='option-btn'; btn.textContent=opt;
+    btn.onclick = ()=>{
+      document.querySelectorAll('#cp-options .option-btn').forEach(b=>b.disabled=true);
+      if(i===q.correct){btn.classList.add('correct'); checkpointState.correct++;}
+      else { btn.classList.add('wrong'); document.querySelectorAll('#cp-options .option-btn')[q.correct].classList.add('correct'); }
+      setTimeout(()=>{checkpointState.idx++; renderCheckpointQuestion();},700);
+    };
+    optsDiv.appendChild(btn);
+  });
+  if(checkpointState.timerInterval) clearInterval(checkpointState.timerInterval);
+  checkpointState.timerInterval = setInterval(()=>{
+    const t = Math.floor((Date.now()-checkpointState.startTime)/1000);
+    const el = document.getElementById('checkpoint-timer');
+    if(el) el.textContent = formatTime(t);
+  },1000);
+}
+function formatTime(s){ const m=Math.floor(s/60); const sec=s%60; return `${m}:${sec.toString().padStart(2,'0')}`; }
+
+function finishCheckpoint(){
+  clearInterval(checkpointState.timerInterval);
+  const score = Math.round((checkpointState.correct/20)*100);
+  const passed = score>=80;
+  const section = document.getElementById('section-courses');
+  if(passed){
+    currentProfile.checkpointsValidated.push({level:checkpointState.level, date:new Date().toISOString(), score});
+    addXP(40);
+    saveCurrentProfile();
+    section.innerHTML = `<div class="card" style="text-align:center;position:relative;">
+      <h2>🏆 Checkpoint validé !</h2>
+      <p class="text-muted mt8">Score : ${score}% — Niveau ${checkpointState.level} confirmé</p>
+      <button class="btn btn-primary mt24" onclick="renderCourses()">Continuer</button>
+    </div>`;
+    launchConfetti();
+  } else {
+    section.innerHTML = `<div class="card" style="text-align:center;">
+      <h2>📚 Pas encore !</h2>
+      <p class="text-muted mt8">Score : ${score}% (80% requis)</p>
+      <button class="btn btn-outline mt16" onclick="startCheckpoint('${checkpointState.level}')">Réessayer</button>
+      <button class="btn btn-primary mt16" onclick="renderCourses()">Retour aux cours</button>
+    </div>`;
+  }
+}
+
+function launchConfetti(){
+  const colors = ['#6C63FF','#FF6584','#43D9AD','#FFB347'];
+  for(let i=0;i<60;i++){
+    const piece = document.createElement('div');
+    piece.className='confetti-piece';
+    piece.style.left = Math.random()*100+'vw';
+    piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+    piece.style.animationDuration = (2+Math.random()*2)+'s';
+    piece.style.animationDelay = (Math.random()*0.5)+'s';
+    document.body.appendChild(piece);
+    setTimeout(()=>piece.remove(), 4500);
+  }
+}
+
+/* =========================================================================
+   SECTION 5 — RADAR CHART SVG
+   ========================================================================= */
+function drawRadarChart(containerId, scores){
+  const container = document.getElementById(containerId);
+  if(!container) return;
+  const axes = [
+    {key:'grammar', label:'Grammar'},
+    {key:'vocabulary', label:'Vocabulary'},
+    {key:'comprehension', label:'Comprehension'},
+    {key:'writing', label:'Writing'},
+    {key:'pronunciation', label:'Pronunciation'},
+  ];
+  const cx=150, cy=150, r=110;
+  const n = axes.length;
+  const points = axes.map((a,i)=>{
+    const angle = (Math.PI*2*i/n) - Math.PI/2;
+    const val = (scores[a.key]||0)/100;
+    return {x: cx + Math.cos(angle)*r*val, y: cy + Math.sin(angle)*r*val, labelX: cx+Math.cos(angle)*(r+28), labelY: cy+Math.sin(angle)*(r+28), label:a.label, val:scores[a.key]||0};
+  });
+  const gridLevels=[0.25,0.5,0.75,1];
+  let gridPolys='';
+  gridLevels.forEach(level=>{
+    let pts='';
+    for(let i=0;i<n;i++){
+      const angle = (Math.PI*2*i/n) - Math.PI/2;
+      pts += `${cx+Math.cos(angle)*r*level},${cy+Math.sin(angle)*r*level} `;
+    }
+    gridPolys += `<polygon points="${pts}" fill="none" stroke="rgba(123,123,150,0.2)" stroke-width="1"/>`;
+  });
+  let axisLines='';
+  axes.forEach((a,i)=>{
+    const angle = (Math.PI*2*i/n) - Math.PI/2;
+    axisLines += `<line x1="${cx}" y1="${cy}" x2="${cx+Math.cos(angle)*r}" y2="${cy+Math.sin(angle)*r}" stroke="rgba(123,123,150,0.2)" stroke-width="1"/>`;
+  });
+  const dataPoly = points.map(p=>`${p.x},${p.y}`).join(' ');
+  let labels='';
+  points.forEach(p=>{
+    labels += `<text x="${p.labelX}" y="${p.labelY}" font-size="11" fill="var(--muted)" text-anchor="middle" font-family="Inter">${p.label}</text>`;
+  });
+  const svg = `<svg viewBox="0 0 300 320" width="320" height="340">
+    ${gridPolys}${axisLines}
+    <polygon points="${dataPoly}" fill="rgba(108,99,255,0.25)" stroke="#6C63FF" stroke-width="2"/>
+    ${points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" fill="#6C63FF"/>`).join('')}
+    ${labels}
+  </svg>`;
+  container.innerHTML = svg;
+}
+
+function drawProgressCurve(containerId){
+  const container = document.getElementById(containerId);
+  if(!container) return;
+  const days=[];
+  for(let i=29;i>=0;i--){
+    const d = new Date(Date.now()-i*86400000);
+    days.push({date:d.toDateString(), xp: currentProfile.xpHistory[d.toDateString()]||0});
+  }
+  const maxXP = Math.max(...days.map(d=>d.xp), 10);
+  const w=600,h=180,pad=20;
+  const stepX = (w-pad*2)/(days.length-1);
+  let pathPts = days.map((d,i)=>{
+    const x = pad + i*stepX;
+    const y = h-pad - (d.xp/maxXP)*(h-pad*2);
+    return `${x},${y}`;
+  });
+  const path = 'M'+pathPts.join(' L');
+  const areaPath = path + ` L${pad+(days.length-1)*stepX},${h-pad} L${pad},${h-pad} Z`;
+  const svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="180" preserveAspectRatio="none">
+    <defs><linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6C63FF" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#6C63FF" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${areaPath}" fill="url(#curveGrad)"/>
+    <path d="${path}" fill="none" stroke="#6C63FF" stroke-width="2.5"/>
+  </svg>`;
+  container.innerHTML = svg;
+}
+
+/* =========================================================================
+   SECTION 6 — RENDERING: HOME
+   ========================================================================= */
+function renderHome(){
+  const section = document.getElementById('section-home');
+  const today = new Date().toDateString();
+  if(currentProfile.todayDate !== today) currentProfile.todayXP = 0;
+  const dueFlashcards = Object.keys(FLASHCARD_DECKS).reduce((sum,deckId)=>sum+getDueCards(deckId, FLASHCARD_DECKS[deckId].cards.length).length,0);
+  const goal = currentProfile.settings.dailyGoal*5; // rough xp target
+  const pct = Math.min(100, Math.round((currentProfile.todayXP/goal)*100));
+
+  let nextUnit = COURSE_UNITS.find(u=>!currentProfile.unitsProgress[u.id]?.done);
+  section.innerHTML = `
+   <div class="grid grid-3 mb16">
+     <div class="card">
+       <div class="section-title"><i data-lucide="flame"></i><h4>Streak</h4></div>
+       <p style="font-size:32px;font-weight:700;">${currentProfile.streak||0} jours</p>
+       <p class="text-muted">Record : ${currentProfile.bestStreak||0} jours</p>
+     </div>
+     <div class="card">
+       <div class="section-title"><i data-lucide="zap"></i><h4>XP du jour</h4></div>
+       <p style="font-size:32px;font-weight:700;">${currentProfile.todayXP||0} XP</p>
+       <div class="progress-bar mt8"><div class="progress-fill" style="width:${pct}%"></div></div>
+     </div>
+     <div class="card">
+       <div class="section-title"><i data-lucide="layers"></i><h4>À réviser</h4></div>
+       <p style="font-size:32px;font-weight:700;">${dueFlashcards}</p>
+       <p class="text-muted">flashcards dues</p>
+     </div>
+   </div>
+
+   <div class="card mb16">
+     <div class="section-title"><i data-lucide="sparkles"></i><h3>Session du jour recommandée</h3></div>
+     <div class="grid grid-3 mt16">
+       <div class="unit-card" onclick="navigate('flashcards')" style="cursor:pointer;">
+         <div class="unit-icon"><i data-lucide="layers"></i></div>
+         <div><strong>Révision SRS</strong><p class="text-muted">${dueFlashcards} cartes dues</p></div>
+       </div>
+       <div class="unit-card" ${nextUnit?`onclick="navigate('courses')" style="cursor:pointer;"`:''}>
+         <div class="unit-icon"><i data-lucide="book-open"></i></div>
+         <div><strong>${nextUnit? nextUnit.title : 'Toutes les unités terminées'}</strong><p class="text-muted">${nextUnit? nextUnit.level : '🎉'}</p></div>
+       </div>
+       <div class="unit-card" onclick="navigate('pronunciation')" style="cursor:pointer;">
+         <div class="unit-icon"><i data-lucide="mic"></i></div>
+         <div><strong>Prononciation</strong><p class="text-muted">Paires minimales</p></div>
+       </div>
+     </div>
+   </div>
+
+   <div class="card">
+     <div class="section-title"><i data-lucide="target"></i><h3>Test de positionnement</h3></div>
+     <p class="text-muted mb16">${currentProfile.placementDone? 'Tu peux refaire le test à tout moment depuis les paramètres.' : "Tu n'as pas encore fait le test de positionnement."}</p>
+     <button class="btn btn-primary" onclick="startPlacementTest()"><i data-lucide="play"></i> ${currentProfile.placementDone?'Refaire le test':'Commencer le test'}</button>
+   </div>`;
+  lucide.createIcons();
+}
+
+/* =========================================================================
+   SECTION 7 — RENDERING: COURSES
+   ========================================================================= */
+function renderCourses(){
+  const section = document.getElementById('section-courses');
+  let html = `<div class="section-title"><i data-lucide="book-open"></i><h2>Cours & Exercices</h2></div>`;
+  const grouped = {};
+  COURSE_UNITS.forEach(u=>{ grouped[u.level]=grouped[u.level]||[]; grouped[u.level].push(u); });
+
+  let prevDone = true;
+  let unitCount = 0;
+  Object.keys(grouped).forEach(level=>{
+    html += `<h3 class="mt24 mb16">Niveau ${level}</h3>`;
+    grouped[level].forEach(u=>{
+      unitCount++;
+      const progress = currentProfile.unitsProgress[u.id];
+      const locked = !prevDone;
+      html += `<div class="unit-card ${locked?'locked':''}" ${locked?'':`onclick="openUnit('${u.id}')" style="cursor:pointer;"`}>
+        <div class="unit-icon"><i data-lucide="${locked?'lock':(progress?.done?'check':'book')}"></i></div>
+        <div style="flex:1;">
+          <strong>${u.title}</strong>
+          <p class="text-muted">${u.exercises.length} exercices ${progress? `— Score: ${progress.score}%`:''}</p>
+        </div>
+        ${progress?.done? '<span class="badge" style="background:var(--accent);">✓ Validé</span>':''}
+      </div>`;
+      prevDone = progress?.done || false;
+      if(unitCount % 5 === 0){
+        const cpDone = currentProfile.checkpointsValidated.find(c=>c.level===level);
+        html += `<div class="card" style="margin-bottom:12px;border:2px dashed var(--primary);">
+          <div class="flex-between">
+            <div><strong>🏁 Checkpoint ${level}</strong><p class="text-muted">20 questions — 80% requis</p></div>
+            <button class="btn ${cpDone?'btn-ghost':'btn-secondary'}" onclick="startCheckpoint('${level}')">${cpDone?'Rejouer':'Démarrer'}</button>
+          </div>
+        </div>`;
+      }
+    });
+  });
+  section.innerHTML = html;
+  lucide.createIcons();
+}
+
+/* =========================================================================
+   SECTION 8 — RENDERING: FLASHCARDS
+   ========================================================================= */
+let fcSessionState = null;
+
+function renderFlashcardsHome(){
+  const section = document.getElementById('section-flashcards');
+  let html = `<div class="section-title"><i data-lucide="layers"></i><h2>Flashcards (SRS)</h2></div><div class="grid grid-2">`;
+  Object.keys(FLASHCARD_DECKS).forEach(deckId=>{
+    const deck = FLASHCARD_DECKS[deckId];
+    const due = getDueCards(deckId, deck.cards.length).length;
+    html += `<div class="card">
+      <div class="section-title"><i data-lucide="${deck.icon}"></i><h4>${deck.name}</h4></div>
+      <p class="text-muted">${deck.cards.length} cartes — <strong>${due}</strong> dues aujourd'hui</p>
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button class="btn btn-primary" onclick="startFlashcardSession('${deckId}')" ${due===0?'disabled':''}><i data-lucide="play"></i> Réviser</button>
+        <button class="btn btn-outline" onclick="previewDeck('${deckId}')">Aperçu</button>
+      </div>
+    </div>`;
+  });
+  html += `</div>
+  <div class="card mt16">
+    <div class="section-title"><i data-lucide="plus-circle"></i><h4>Créer ma propre carte</h4></div>
+    <input class="input-field" id="custom-front" placeholder="Recto (mot/expression)">
+    <input class="input-field" id="custom-back" placeholder="Verso (définition/traduction)">
+    <button class="btn btn-secondary" onclick="addCustomCard()"><i data-lucide="save"></i> Ajouter</button>
+    <div id="custom-cards-list" class="mt16"></div>
+  </div>`;
+  section.innerHTML = html;
+  renderCustomCardsList();
+  lucide.createIcons();
+}
+
+function renderCustomCardsList(){
+  const el = document.getElementById('custom-cards-list');
+  if(!el) return;
+  if(currentProfile.customCards.length===0){ el.innerHTML = '<p class="text-muted">Aucune carte personnalisée pour le moment.</p>'; return; }
+  el.innerHTML = currentProfile.customCards.map((c,i)=>`<div class="unit-card"><div style="flex:1;"><strong>${c.front}</strong><p class="text-muted">${c.back}</p></div><button class="btn btn-ghost" onclick="removeCustomCard(${i})"><i data-lucide="x"></i></button></div>`).join('');
+  lucide.createIcons();
+}
+function addCustomCard(){
+  const front = document.getElementById('custom-front').value.trim();
+  const back = document.getElementById('custom-back').value.trim();
+  if(!front||!back){ alert('Remplis les deux champs.'); return; }
+  currentProfile.customCards.push({front, back});
+  saveCurrentProfile();
+  document.getElementById('custom-front').value=''; document.getElementById('custom-back').value='';
+  renderCustomCardsList();
+}
+function removeCustomCard(i){ currentProfile.customCards.splice(i,1); saveCurrentProfile(); renderCustomCardsList(); }
+
+function previewDeck(deckId){
+  const deck = FLASHCARD_DECKS[deckId];
+  const section = document.getElementById('section-flashcards');
+  let html = `<button class="btn btn-ghost mb16" onclick="renderFlashcardsHome()"><i data-lucide="arrow-left"></i> Retour</button>
+   <h3 class="mb16">${deck.name} — Aperçu</h3><div class="grid grid-2">`;
+  deck.cards.forEach(c=>{
+    html += `<div class="card"><strong>${c.front}</strong><p class="text-muted mt8">${c.back}</p></div>`;
+  });
+  html += `</div>`;
+  section.innerHTML = html;
+  lucide.createIcons();
+}
+
+function startFlashcardSession(deckId){
+  const deck = FLASHCARD_DECKS[deckId];
+  const due = getDueCards(deckId, deck.cards.length);
+  if(due.length===0){ alert('Aucune carte due pour ce deck.'); return; }
+  fcSessionState = {deckId, queue:due, idx:0, total:due.length, flipped:false};
+  renderFlashcardSession();
+}
+
+function renderFlashcardSession(){
+  const section = document.getElementById('section-flashcards');
+  const deck = FLASHCARD_DECKS[fcSessionState.deckId];
+  if(fcSessionState.idx >= fcSessionState.queue.length){
+    section.innerHTML = `<div class="card" style="text-align:center;">
+      <h2>✅ Session terminée !</h2>
+      <p class="text-muted mt8">Tu as révisé ${fcSessionState.total} cartes.</p>
+      <button class="btn btn-primary mt16" onclick="renderFlashcardsHome()">Retour aux decks</button>
+    </div>`;
+    addXP(fcSessionState.total*2);
+    return;
+  }
+  const cardIdx = fcSessionState.queue[fcSessionState.idx];
+  const card = deck.cards[cardIdx];
+  fcSessionState.flipped = false;
+  section.innerHTML = `
+    <div class="flex-between mb16">
+      <button class="btn btn-ghost" onclick="renderFlashcardsHome()"><i data-lucide="arrow-left"></i></button>
+      <span class="text-muted">${fcSessionState.idx+1} / ${fcSessionState.total}</span>
+    </div>
+    <div class="fc-wrap">
+      <div class="fc-card" id="fc-card-el" onclick="flipFlashcard()">
+        <div class="fc-face fc-front"><h3>${card.front}</h3><p style="opacity:.8;margin-top:10px;font-size:13px;">Clique pour retourner</p></div>
+        <div class="fc-face fc-back"><p>${card.back}</p></div>
+      </div>
+    </div>
+    <div id="fc-rating" class="mt24" style="display:none;justify-content:center;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-danger" onclick="rateFlashcard(0)">Again</button>
+      <button class="btn btn-outline" onclick="rateFlashcard(1)">Hard</button>
+      <button class="btn btn-secondary" onclick="rateFlashcard(3)">Good</button>
+      <button class="btn btn-primary" onclick="rateFlashcard(5)">Easy</button>
+    </div>`;
+  document.querySelector('.mt24').style.display='none';
+  const ratingDiv = document.getElementById('fc-rating');
+  ratingDiv.style.display='none';
+}
+
+function flipFlashcard(){
+  const el = document.getElementById('fc-card-el');
+  el.classList.toggle('flipped');
+  fcSessionState.flipped = !fcSessionState.flipped;
+  document.getElementById('fc-rating').style.display = fcSessionState.flipped ? 'flex' : 'none';
+}
+
+function rateFlashcard(quality){
+  const deckId = fcSessionState.deckId;
+  const cardIdx = fcSessionState.queue[fcSessionState.idx];
+  const state = getCardState(deckId, cardIdx);
+  sm2Update(state, quality);
+  saveCurrentProfile();
+  fcSessionState.idx++;
+  renderFlashcardSession();
+}
+
+/* =========================================================================
+   SECTION 9 — RENDERING: PRONUNCIATION (SpeechSynthesis / Recognition)
+   ========================================================================= */
+const speechAvailable = 'speechSynthesis' in window;
+const recognitionAvailable = ('webkitSpeechRecognition' in window) || ('SpeechRecognition' in window);
+let recognition = null;
+if(recognitionAvailable){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+}
+
+function speak(text){
+  if(!speechAvailable) { alert("La synthèse vocale n'est pas disponible sur ce navigateur."); return; }
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-GB';
+  utter.rate = 0.9;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utter);
+}
+
+let minimalPairState = {idx:0, correct:0, total:0, currentTarget:null};
+
+function renderPronunciation(){
+  const section = document.getElementById('section-pronunciation');
+  section.innerHTML = `
+   <div class="section-title"><i data-lucide="mic"></i><h2>Prononciation</h2></div>
+   ${(!speechAvailable||!recognitionAvailable)?`<div class="explain-box mb16">⚠️ Ton navigateur ne supporte pas pleinement les API vocales (SpeechSynthesis/SpeechRecognition). Certaines fonctionnalités peuvent être limitées. Essaie avec Chrome.</div>`:''}
+   <div class="grid grid-3">
+     <div class="card" style="cursor:pointer;" onclick="openMinimalPairs()">
+       <div class="unit-icon mb16"><i data-lucide="ear"></i></div>
+       <h4>Minimal Pairs</h4><p class="text-muted">Distingue les sons proches</p>
+     </div>
+     <div class="card" style="cursor:pointer;" onclick="openHardWords()">
+       <div class="unit-icon mb16"><i data-lucide="message-square"></i></div>
+       <h4>Mots difficiles</h4><p class="text-muted">Répète et compare</p>
+     </div>
+     <div class="card" style="cursor:pointer;" onclick="openOralJournal()">
+       <div class="unit-icon mb16"><i data-lucide="clock"></i></div>
+       <h4>Oral Journal (30s)</h4><p class="text-muted">Réponds librement</p>
+     </div>
+   </div>
+   <div class="card mt16" id="pronunciation-detail"></div>`;
+  lucide.createIcons();
+}
+
+function openMinimalPairs(){
+  minimalPairState = {idx:0, correct:0, total:0};
+  renderMinimalPairQuestion();
+}
+function renderMinimalPairQuestion(){
+  const detail = document.getElementById('pronunciation-detail');
+  const item = MINIMAL_PAIRS[minimalPairState.idx % MINIMAL_PAIRS.length];
+  const wordToPlay = item.pair[Math.floor(Math.random()*2)];
+  minimalPairState.currentTarget = wordToPlay;
+  detail.innerHTML = `
+   <h4>Minimal Pairs <span class="tag-pill">${item.sound}</span></h4>
+   <p class="text-muted mt8">Score session : ${minimalPairState.correct}/${minimalPairState.total}</p>
+   <div style="text-align:center;margin:24px 0;">
+     <button class="mic-btn" onclick="speak(minimalPairState.currentTarget)"><i data-lucide="volume-2"></i></button>
+     <p class="text-muted mt8">Clique pour écouter</p>
+   </div>
+   <div style="display:flex;gap:14px;justify-content:center;">
+     <button class="option-btn" style="width:140px;text-align:center;" onclick="answerMinimalPair('${item.pair[0]}')">${item.pair[0]}</button>
+     <button class="option-btn" style="width:140px;text-align:center;" onclick="answerMinimalPair('${item.pair[1]}')">${item.pair[1]}</button>
+   </div>
+   <div id="mp-feedback" class="mt16"></div>`;
+  lucide.createIcons();
+}
+function answerMinimalPair(word){
+  minimalPairState.total++;
+  const correct = word === minimalPairState.currentTarget;
+  if(correct) minimalPairState.correct++;
+  document.getElementById('mp-feedback').innerHTML = `<div class="explain-box ${correct?'':'flash-correct'}">${correct?'✅ Correct !':'❌ Le mot était : '+minimalPairState.currentTarget}</div>`;
+  addXP(correct?3:1);
+  setTimeout(()=>{ minimalPairState.idx++; renderMinimalPairQuestion(); }, 1100);
+}
+
+function openHardWords(){
+  const detail = document.getElementById('pronunciation-detail');
+  let idx = 0;
+  function render(){
+    const item = HARD_WORDS[idx % HARD_WORDS.length];
+    detail.innerHTML = `
+     <h4>Mots difficiles</h4>
+     <div style="text-align:center;margin:24px 0;">
+       <h2 class="mono">${item.word}</h2>
+       <p class="mono text-muted">${item.ipa}</p>
+       <div style="display:flex;gap:14px;justify-content:center;margin-top:20px;">
+         <button class="btn btn-outline" onclick="speak('${item.word}')"><i data-lucide="volume-2"></i> Écouter</button>
+         <button class="mic-btn" id="hw-mic" onclick="recordHardWord('${item.word}')"><i data-lucide="mic"></i></button>
+       </div>
+       <div id="hw-feedback" class="mt16"></div>
+     </div>
+     <button class="btn btn-primary" onclick="hardWordsNext()">Mot suivant <i data-lucide="arrow-right"></i></button>`;
+    lucide.createIcons();
+  }
+  window.hardWordsNext = ()=>{ idx++; render(); };
+  render();
+}
+
+function recordHardWord(target){
+  const fb = document.getElementById('hw-feedback');
+  if(!recognitionAvailable){ fb.innerHTML = `<div class="explain-box">⚠️ Reconnaissance vocale non disponible sur ce navigateur.</div>`; return; }
+  const micBtn = document.getElementById('hw-mic');
+  micBtn.classList.add('listening');
+  fb.innerHTML = `<p class="text-muted">🎙️ Écoute en cours...</p>`;
+  recognition.onresult = (event)=>{
+    const transcript = event.results[0][0].transcript.toLowerCase().trim();
+    micBtn.classList.remove('listening');
+    const match = transcript.includes(target.toLowerCase());
+    fb.innerHTML = `<div class="explain-box">${match?'✅ Bravo ! Bien prononcé.':"❌ Réessaie ! J'ai entendu : \""+transcript+"\""}</div>`;
+    addXP(match?4:1);
+  };
+  recognition.onerror = ()=>{ micBtn.classList.remove('listening'); fb.innerHTML = `<div class="explain-box">⚠️ Erreur de reconnaissance. Réessaie.</div>`; };
+  recognition.onend = ()=> micBtn.classList.remove('listening');
+  try{ recognition.start(); }catch(e){ /* already started */ }
+}
+
+function openOralJournal(){
+  const detail = document.getElementById('pronunciation-detail');
+  const prompt = ORAL_JOURNAL_PROMPTS[Math.floor(Math.random()*ORAL_JOURNAL_PROMPTS.length)];
+  detail.innerHTML = `
+   <h4>Oral Journal — 30 secondes</h4>
+   <p class="mt8" style="font-size:18px;">"${prompt.q}"</p>
+   <div style="text-align:center;margin:24px 0;">
+     <button class="mic-btn" id="oj-mic" onclick="startOralJournal(${JSON.stringify(prompt.keywords).replace(/"/g,'&quot;')})"><i data-lucide="mic"></i></button>
+     <p class="text-muted mt8" id="oj-timer">Clique pour démarrer (30s)</p>
+   </div>
+   <div id="oj-transcript"></div>`;
+  lucide.createIcons();
+}
+
+function startOralJournal(keywords){
+  if(!recognitionAvailable){ document.getElementById('oj-transcript').innerHTML = `<div class="explain-box">⚠️ Reconnaissance vocale non disponible.</div>`; return; }
+  const micBtn = document.getElementById('oj-mic');
+  micBtn.classList.add('listening');
+  let seconds = 30;
+  const timerEl = document.getElementById('oj-timer');
+  const interval = setInterval(()=>{ seconds--; timerEl.textContent = seconds+'s restantes'; if(seconds<=0){ clearInterval(interval); recognition.stop(); } }, 1000);
+  let fullTranscript = '';
+  recognition.continuous = true;
+  recognition.onresult = (event)=>{
+    fullTranscript = Array.from(event.results).map(r=>r[0].transcript).join(' ');
+  };
+  recognition.onend = ()=>{
+    clearInterval(interval);
+    micBtn.classList.remove('listening');
+    recognition.continuous = false;
+    const words = fullTranscript.trim().split(/\\s+/).filter(Boolean);
+    const wordCount = words.length;
+    const matched = keywords.filter(k=>fullTranscript.toLowerCase().includes(k));
+    document.getElementById('oj-transcript').innerHTML = `
+      <div class="explain-box">
+        <strong>Transcription :</strong> "${fullTranscript||'(rien détecté)'}"<br><br>
+        <strong>Mots prononcés :</strong> ${wordCount}<br>
+        <strong>Score de fluidité :</strong> ${Math.min(100,Math.round((wordCount/30)*100))}%
+      </div>`;
+    addXP(Math.min(20, wordCount));
+  };
+  try{ recognition.start(); }catch(e){}
+}
+
+/* =========================================================================
+   SECTION 10 — RENDERING: PRO MODULE
+   ========================================================================= */
+function renderPro(){
+  const section = document.getElementById('section-pro');
+  section.innerHTML = `
+   <div class="section-title"><i data-lucide="briefcase"></i><h2>Anglais Professionnel</h2></div>
+   <div class="grid grid-2">
+     <div class="card" style="cursor:pointer;" onclick="openProEmails()"><div class="unit-icon mb16"><i data-lucide="mail"></i></div><h4>Business Emails</h4><p class="text-muted">Templates & exercices</p></div>
+     <div class="card" style="cursor:pointer;" onclick="navigate('flashcards');setTimeout(()=>previewDeck('meetings'),300);"><div class="unit-icon mb16"><i data-lucide="presentation"></i></div><h4>Meetings & Presentations</h4><p class="text-muted">Expressions clés</p></div>
+     <div class="card" style="cursor:pointer;" onclick="openProScientific()"><div class="unit-icon mb16"><i data-lucide="flask-conical"></i></div><h4>Scientific & Technical English</h4><p class="text-muted">Vocabulaire spécialisé</p></div>
+     <div class="card" style="cursor:pointer;" onclick="openProReformulation()"><div class="unit-icon mb16"><i data-lucide="repeat"></i></div><h4>Reformulation Register</h4><p class="text-muted">Informel → Formel</p></div>
+     <div class="card" style="cursor:pointer;" onclick="openProInterview()"><div class="unit-icon mb16"><i data-lucide="users"></i></div><h4>Interview & Networking</h4><p class="text-muted">Phrases clés & simulation</p></div>
+   </div>
+   <div id="pro-detail" class="card mt16"></div>`;
+  lucide.createIcons();
+}
+
+function openProEmails(){
+  const detail = document.getElementById('pro-detail');
+  const ex = PRO_EMAIL_EXERCISES[0];
+  let textHtml = ex.text;
+  ex.blanks.forEach((b,i)=>{ textHtml = textHtml.replace('___', `<span id="blank-${i}" style="font-weight:700;color:var(--primary);">[____]</span>`); });
+  detail.innerHTML = `<h4>Compléter l'email professionnel</h4><pre style="white-space:pre-wrap;font-family:Inter;line-height:1.8;margin:16px 0;">${textHtml}</pre>
+   <div id="blank-choices"></div>`;
+  const choicesDiv = document.getElementById('blank-choices');
+  ex.blanks.forEach((b,i)=>{
+    const wrap = document.createElement('div');
+    wrap.className='mb16';
+    wrap.innerHTML = `<p class="text-muted">Blanc ${i+1} :</p>`;
+    b.options.forEach(opt=>{
+      const btn = document.createElement('button');
+      btn.className='option-btn'; btn.style.display='inline-block'; btn.style.width='auto'; btn.style.marginRight='8px';
+      btn.textContent = opt;
+      btn.onclick = ()=>{
+        const blankSpan = document.getElementById('blank-'+i);
+        blankSpan.textContent = opt;
+        if(opt===b.correct){ blankSpan.style.color='var(--accent)'; addXP(3); } else { blankSpan.style.color='#FF4F64'; }
+      };
+      wrap.appendChild(btn);
+    });
+    choicesDiv.appendChild(wrap);
+  });
+}
+
+function openProScientific(){
+  const detail = document.getElementById('pro-detail');
+  detail.innerHTML = `<h4>Vocabulaire scientifique & technique</h4>
+   <div class="mt16">${PRO_VOCAB.map(w=>`<span class="tag-pill">${w}</span>`).join('')}</div>
+   <div class="explain-box mt16">Mini-texte (niveau C1) :<br><br>"Following the deviation identified during the audit, the CAPA plan requires validation of the updated SOP before the next batch record review."</div>
+   <p class="text-muted mt16">Ces termes sont essentiels dans l'industrie pharmaceutique et qualité — compliance, protocol, audit, validation, deviation...</p>`;
+}
+
+function openProReformulation(){
+  const detail = document.getElementById('pro-detail');
+  let idx=0;
+  function render(){
+    const item = PRO_REFORMULATION[idx % PRO_REFORMULATION.length];
+    detail.innerHTML = `<h4>Reformulation : Informel → Formel</h4>
+     <p class="mt16" style="font-size:16px;"><em>"${item.informal}"</em></p>
+     <input class="input-field mt16" id="reform-input" placeholder="Ta version formelle...">
+     <button class="btn btn-primary" onclick="checkReformulation()">Vérifier</button>
+     <div id="reform-feedback" class="mt16"></div>
+     <button class="btn btn-ghost mt16" onclick="proReformNext()">Suivant <i data-lucide="arrow-right"></i></button>`;
+    lucide.createIcons();
+    window.checkReformulation = ()=>{
+      document.getElementById('reform-feedback').innerHTML = `<div class="explain-box"><strong>Exemple de bonne réponse :</strong> "${item.formal}"</div>`;
+      addXP(3);
+    };
+  }
+  window.proReformNext = ()=>{ idx++; render(); };
+  render();
+}
+
+function openProInterview(){
+  const detail = document.getElementById('pro-detail');
+  let idx=0;
+  function render(){
+    const item = INTERVIEW_QUESTIONS[idx % INTERVIEW_QUESTIONS.length];
+    detail.innerHTML = `<h4>Simulation d'entretien</h4>
+     <p class="mt16" style="font-size:16px;"><strong>${item.q}</strong></p>
+     <textarea class="input-field mt16" id="interview-answer" rows="3" placeholder="Ta réponse..."></textarea>
+     <button class="btn btn-primary" onclick="showInterviewModel()">Voir une réponse modèle</button>
+     <div id="interview-feedback" class="mt16"></div>
+     <button class="btn btn-ghost mt16" onclick="proInterviewNext()">Question suivante <i data-lucide="arrow-right"></i></button>`;
+    lucide.createIcons();
+    window.showInterviewModel = ()=>{
+      document.getElementById('interview-feedback').innerHTML = `<div class="explain-box"><strong>Réponse modèle :</strong> "${item.model}"</div>`;
+      addXP(3);
+    };
+  }
+  window.proInterviewNext = ()=>{ idx++; render(); };
+  render();
+}
+
+/* =========================================================================
+   SECTION 11 — RENDERING: PROGRESS DASHBOARD
+   ========================================================================= */
+function renderProgress(){
+  const section = document.getElementById('section-progress');
+  const totalUnits = COURSE_UNITS.length;
+  const doneUnits = Object.values(currentProfile.unitsProgress).filter(u=>u.done).length;
+  const levelIdx = LEVELS.indexOf(currentProfile.level);
+  const nextLevelPct = Math.min(100, Math.round((doneUnits/Math.max(1,totalUnits))*100));
+
+  section.innerHTML = `
+   <div class="section-title"><i data-lucide="bar-chart-3"></i><h2>Progrès</h2></div>
+   <div class="grid grid-2">
+     <div class="card">
+       <h4 class="mb16">Profil de compétences</h4>
+       <div class="chart-box" id="progress-radar"></div>
+     </div>
+     <div class="card">
+       <h4 class="mb16">Activité (30 derniers jours)</h4>
+       <div id="progress-curve"></div>
+     </div>
+   </div>
+   <div class="grid grid-4 mt16">
+     <div class="card"><p class="text-muted">Streak actuel</p><h2>${currentProfile.streak||0} 🔥</h2></div>
+     <div class="card"><p class="text-muted">Niveau actuel</p><h2>${currentProfile.level}</h2></div>
+     <div class="card"><p class="text-muted">Unités validées</p><h2>${doneUnits}/${totalUnits}</h2></div>
+     <div class="card"><p class="text-muted">Checkpoints validés</p><h2>${currentProfile.checkpointsValidated.length}</h2></div>
+   </div>
+   <div class="card mt16">
+     <h4 class="mb16">📔 Carnet d'erreurs</h4>
+     ${currentProfile.errorBook.filter(e=>e.count>=2).length===0?'<p class="text-muted">Aucune erreur répétée pour le moment — bravo !</p>':
+       currentProfile.errorBook.filter(e=>e.count>=2).map(e=>`<div class="unit-card"><div style="flex:1;">${e.question}</div><span class="tag-pill">${e.count}x</span></div>`).join('')}
+   </div>
+   <div class="card mt16">
+     <h4 class="mb16">🏁 Checkpoints validés</h4>
+     ${currentProfile.checkpointsValidated.length===0?'<p class="text-muted">Aucun checkpoint validé pour le moment.</p>':
+       currentProfile.checkpointsValidated.map(c=>`<div class="unit-card"><div class="unit-icon"><i data-lucide="award"></i></div><div style="flex:1;"><strong>Niveau ${c.level}</strong><p class="text-muted">${new Date(c.date).toLocaleDateString('fr-FR')} — Score: ${c.score}%</p></div></div>`).join('')}
+   </div>`;
+  drawRadarChart('progress-radar', currentProfile.placementScores);
+  drawProgressCurve('progress-curve');
+  lucide.createIcons();
+}
+
+/* =========================================================================
+   SECTION 12 — RENDERING: SETTINGS
+   ========================================================================= */
+function renderSettings(){
+  const section = document.getElementById('section-settings');
+  section.innerHTML = `
+   <div class="section-title"><i data-lucide="settings"></i><h2>Paramètres</h2></div>
+   <div class="card mb16">
+     <h4 class="mb16">Profil</h4>
+     <p>Avatar actuel :</p>
+     <div class="avatar-pick" id="settings-avatar-pick"></div>
+     <input class="input-field mt16" id="settings-name" value="${currentProfile.name}">
+     <button class="btn btn-primary" onclick="saveProfileSettings()">Enregistrer</button>
+     <button class="btn btn-outline mt16" onclick="logoutProfile()">Changer de profil</button>
+   </div>
+   <div class="card mb16">
+     <h4 class="mb16">Apparence</h4>
+     <div class="flex-between">
+       <span>Mode sombre</span>
+       <div class="toggle-switch ${currentProfile.settings.theme==='dark'?'on':''}" onclick="toggleTheme()"><div class="knob"></div></div>
+     </div>
+   </div>
+   <div class="card mb16">
+     <h4 class="mb16">Objectif journalier</h4>
+     <select class="input-field" id="daily-goal-select" onchange="updateDailyGoal(this.value)">
+       <option value="5" ${currentProfile.settings.dailyGoal==5?'selected':''}>5 minutes</option>
+       <option value="10" ${currentProfile.settings.dailyGoal==10?'selected':''}>10 minutes</option>
+       <option value="20" ${currentProfile.settings.dailyGoal==20?'selected':''}>20 minutes</option>
+     </select>
+   </div>
+   <div class="card mb16">
+     <h4 class="mb16">Test de positionnement</h4>
+     <button class="btn btn-secondary" onclick="startPlacementTest()"><i data-lucide="refresh-cw"></i> Refaire le test</button>
+   </div>
+   <div class="card mb16">
+     <h4 class="mb16">Données</h4>
+     <div style="display:flex;gap:10px;flex-wrap:wrap;">
+       <button class="btn btn-outline" onclick="exportData()"><i data-lucide="download"></i> Exporter mes données</button>
+       <label class="btn btn-outline" style="position:relative;">
+         <i data-lucide="upload"></i> Importer
+         <input type="file" id="import-file" accept=".json" style="position:absolute;inset:0;opacity:0;cursor:pointer;" onchange="importData(event)">
+       </label>
+       <button class="btn btn-danger" onclick="resetProgress()"><i data-lucide="trash-2"></i> Réinitialiser la progression</button>
+     </div>
+   </div>`;
+  const pick = document.getElementById('settings-avatar-pick');
+  AVATARS.forEach(a=>{
+    const div = document.createElement('div');
+    div.className = 'avatar-opt' + (a===currentProfile.avatar?' selected':'');
+    div.textContent = a;
+    div.onclick = ()=>{ currentProfile.avatar=a; document.querySelectorAll('#settings-avatar-pick .avatar-opt').forEach(el=>el.classList.remove('selected')); div.classList.add('selected'); };
+    pick.appendChild(div);
+  });
+  lucide.createIcons();
+}
+
+function saveProfileSettings(){
+  currentProfile.name = document.getElementById('settings-name').value.trim() || currentProfile.name;
+  saveCurrentProfile();
+  // update list
+  let list = getProfileList();
+  const idx = list.findIndex(p=>p.id===currentProfile.id);
+  if(idx>=0){ list[idx].name = currentProfile.name; list[idx].avatar = currentProfile.avatar; saveProfileList(list); }
+  updateTopbar();
+  alert('Profil mis à jour !');
+}
+
+function updateDailyGoal(val){ currentProfile.settings.dailyGoal = parseInt(val); saveCurrentProfile(); }
+
+function logoutProfile(){
+  currentProfile = null;
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('welcome-screen').style.display='flex';
+  showProfileSelect();
+}
+
+function exportData(){
+  const dataStr = JSON.stringify(currentProfile, null, 2);
+  const blob = new Blob([dataStr], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `lingopilot_${currentProfile.name}_export.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const imported = JSON.parse(e.target.result);
+      if(!imported.id || !imported.name){ alert('Fichier invalide.'); return; }
+      currentProfile = imported;
+      saveCurrentProfile();
+      let list = getProfileList();
+      if(!list.find(p=>p.id===imported.id)){ list.push({id:imported.id, name:imported.name, avatar:imported.avatar}); saveProfileList(list); }
+      updateTopbar();
+      renderSettings();
+      alert('Données importées avec succès !');
+    }catch(err){ alert("Erreur lors de l'import : fichier JSON invalide."); }
+  };
+  reader.readAsText(file);
+}
+
+function resetProgress(){
+  if(!confirm('Es-tu sûr de vouloir réinitialiser toute ta progression ? Cette action est irréversible.')) return;
+  const name = currentProfile.name, avatar = currentProfile.avatar, id = currentProfile.id;
+  currentProfile = defaultProfileData(name, avatar);
+  currentProfile.id = id;
+  saveCurrentProfile();
+  updateTopbar();
+  navigate('home');
+  alert('Progression réinitialisée.');
+}
+
+/* =========================================================================
+   SECTION 13 — NAVIGATION ENTRE SECTIONS
+   ========================================================================= */
+function navigate(sectionName){
+  document.querySelectorAll('.content-section').forEach(s=>s.classList.add('hidden'));
+  document.getElementById('section-'+sectionName).classList.remove('hidden');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.section===sectionName));
+
+  if(sectionName==='home') renderHome();
+  else if(sectionName==='courses') renderCourses();
+  else if(sectionName==='flashcards') renderFlashcardsHome();
+  else if(sectionName==='pronunciation') renderPronunciation();
+  else if(sectionName==='pro') renderPro();
+  else if(sectionName==='progress') renderProgress();
+  else if(sectionName==='settings') renderSettings();
+  window.scrollTo(0,0);
+}
+
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('collapsed'); }
+
+/* =========================================================================
+   SECTION 14 — GESTION DES THEMES (dark/light)
+   ========================================================================= */
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  const icon = document.getElementById('theme-icon');
+  if(icon) icon.setAttribute('data-lucide', theme==='dark'?'sun':'moon');
+  lucide.createIcons();
+}
+function toggleTheme(){
+  const newTheme = currentProfile.settings.theme==='dark' ? 'light' : 'dark';
+  currentProfile.settings.theme = newTheme;
+  saveCurrentProfile();
+  applyTheme(newTheme);
+  if(!document.getElementById('section-settings').classList.contains('hidden')) renderSettings();
+}
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+window.addEventListener('DOMContentLoaded', ()=>{
+  lucide.createIcons();
+  renderProfileList();
+});
+</script>
+</body>
+</html>
